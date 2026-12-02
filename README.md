@@ -1,6 +1,7 @@
 # TripUp
 
-
+| Resource | Link |
+| --- | --- |
 | **Current interactive prototype** | [Open the TripUp scenario](https://tripup-presentable.annshka.chatgpt.site) |
 | **Functional iOS app** | [Download on TestFlight](https://testflight.apple.com/join/yt8EsBtk) |
 | **Figma** | [User flows, wireframes, high-fidelity screens, research and decisions](https://www.figma.com/design/szCs0QaS8mC0JIOzyn9SkY/TripUp-%7C-Anna-Nedospasova?node-id=1-2944) |
@@ -25,7 +26,7 @@ The current prototype is designed on a **402 × 874 pt iPhone 17 canvas**, scale
 | 6 | Notify everyone | Leave **Notify everyone (5)** on and create the poll. The demo shows the four friends receiving notifications. |
 | 7 | Watch the leader update live | Cast Ari’s vote, watch friends vote, or interact with their simulated notifications. In browser mode, Ren joins through his invitation link. |
 | 8 | Add the winner to the itinerary | When the poll closes, the winning restaurant becomes tonight’s dinner plan. |
-| 9 | Log Ari’s dinner expense | Open **Add the bill** from dinner and use the sample receipt. |
+| 9 | Log Ari’s dinner expense | Open **Add the bill** → **Scan the receipt** → tap the shutter to use the simulated €168 receipt. |
 | 10 | Exclude Ren and Nic from wine | Choose **By item**, remove Ren and Nic from the wine, then **Save the bill**. |
 | 11 | Update trip balances | The €168 dinner updates everyone’s share and remaining balance. |
 | 12 | Minimize transfers | **Who pays whom** consolidates the debts into fewer transfers. |
