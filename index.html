@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>TripUp prototype</title>
+<style>
+/* ===== TripUp · Sorbet tokens: restyle everything from here ===== */
+:root{
+  --lemon:#FBEFD0; --lemon-strong:#F6DEA0; --sky:#DDEEF9; --sky-strong:#B8DBF3; --lilac:#EAE4F8; --peach:#F9E1EC;
+  --ink:#000000; --muted:#8E8E93; --soft:#9A9A9A; --on-ink:#FFFFFF;
+  --line:#E5E5EA; --surface:#FFFFFF; --cloud:#EFEFF4; --page:#E4E4E9; --bg:#F2F2F7;
+  --paid:#0B7A3D; --paid-tint:#E3F6EA; --owe:#D92D20; --owe-tint:#FDECEA;
+  --live:#3DDC84; --focus:#2A6CF2;
+  /* pastel identities: Butter Ari, Sky Cheryl, Rose Yoko, Lilac Nic, Sage Ren (also used for decorative tiles) */
+  --butter:#F6DEA0; --skyp:#B8DBF3; --rose:#F2C2D8; --lilacp:#D4C9F0; --sage:#C4DEC8; --avatar-text:#302D28;
+  --p-a:#FFD95E; --p-c:#F8B9A1; --p-y:#C9B7F7; --p-n:#A8D0FA; --p-r:#D9D9D5;
+  --t-a:#FBF1C9; --t-c:#FCE6DD; --t-y:#ECE6FC; --t-n:#E0EEFD; --t-r:#EEEEEC;
+  /* glass: controls and navigation only */
+  --glass-bg: rgba(255,255,255,.65); --glass-blur: blur(24px) saturate(1.2);
+  --glass-edge: inset 0 1px 0 #FFFFFF, inset 0 0 0 1px rgba(255,255,255,.9), 0 3px 10px rgba(39,38,36,.08);
+  --r-row:12px; --r-btn:14px; --r-card:19px;
+  /* SF Pro only. iOS/macOS pick Text or Display optical size automatically. */
+  --rounded: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro", system-ui, sans-serif;
+  --text: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", system-ui, sans-serif;
+  --label2: #6B6B70;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--page);color:var(--ink);font-family:var(--text);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit;background:none;border:0;text-align:inherit}
+button,[role=button]{cursor:pointer}
+button:disabled{cursor:default}
+input{outline:none}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
+/* stage + devices (402x874 = iPhone 17, shown 1:1) */
+.stage{min-height:100vh;display:flex;gap:44px;justify-content:center;align-items:flex-start;padding:28px 24px 48px}
+.devcol{display:flex;flex-direction:column;gap:12px;align-items:center;flex:none}
+.devlabel{font-size:13px;font-weight:600;color:var(--muted)}
+.device{width:402px;height:874px;flex:none;border-radius:56px;background:var(--surface);position:relative;overflow:hidden;
+  box-shadow:0 0 0 11px #161616,0 0 0 12px #3b3b3b,0 40px 80px rgba(0,0,0,.28)}
+.statusbar{position:absolute;top:0;left:0;right:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:4px 36px 0 46px;font-weight:600;font-size:17px;z-index:60;pointer-events:none}
+.statusbar.light{color:#fff}
+.island{position:absolute;left:50%;top:11px;transform:translateX(-50%);width:124px;height:36px;border-radius:20px;background:#000}
+.sb-icons{display:flex;gap:6px;align-items:center;margin-top:1px}
+.sb-icons i{display:block;background:currentColor;border-radius:2px}
+
+/* screens */
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--surface);padding-top:54px}
+.navwrap{position:absolute;inset:0}
+.navwrap.push{animation:pushIn .42s cubic-bezier(.32,.72,0,1) both}
+.navwrap.pop{animation:popIn .42s cubic-bezier(.32,.72,0,1) both}
+.navwrap.fade{animation:fadeIn .26s ease-out both}
+.leaving{pointer-events:none}
+.leaving .sheet-wrap{animation:fadeOut .3s ease forwards}
+.leaving .sheet{animation:down .3s cubic-bezier(.32,.72,0,1) forwards}
+.qmenu{position:absolute;inset:0;z-index:55;background:rgba(0,0,0,.18);animation:fadeIn .2s ease-out both}
+.qcard{position:absolute;right:14px;bottom:104px;width:330px;border-radius:32px;padding:8px 0;background:rgba(255,255,255,.88)!important;transform-origin:calc(100% - 30px) calc(100% + 40px);animation:menuIn .38s cubic-bezier(.32,.72,0,1) both}
+.leaving .qmenu{animation:fadeOut .22s ease forwards}.leaving .qcard{animation:menuOut .22s cubic-bezier(.4,0,1,1) forwards}
+button,.li,.card,.opt,.action,.tab,.daychips button,.seg button,.btn{transition:background-color .2s ease,box-shadow .25s ease,transform .18s cubic-bezier(.32,.72,0,1),opacity .2s ease,color .2s ease}
+.card:active,.li:active,.opt:active,.action:active,.tab:active{transform:scale(.985)}
+.device{background:var(--bg)}
+.screen.grouped{background:var(--bg)}
+.grouped .card,.grouped .list,.grouped .opt,.sheet .list,.sheet .card:not(.inkcard){background:var(--surface);box-shadow:none}
+.glassy,.grouped .seg,.sheet .seg,.action,.daychips button:not(.on),.btn.secondary,.btn.soft{background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-edge);color:var(--ink)}
+.tile{border-radius:10px;display:grid;place-items:center;flex:none;color:var(--avatar-text)}
+.selc{width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #B5B2AC;display:grid;place-items:center;flex:none;color:#fff}
+.selc.on{background:var(--ink);box-shadow:none}
+@media (prefers-reduced-transparency:reduce){.glass,.glassy,.seg,.action,.daychips button:not(.on),.btn.secondary,.btn.soft,.tabbar{background:#FFFFFF!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+.card .label,.fl .label{padding:0}
+.pcar{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:22px}
+.pcar::-webkit-scrollbar{display:none}
+.pcar>div{flex:none;width:100%;height:220px;border-radius:22px;scroll-snap-align:center;position:relative;overflow:hidden;display:grid;place-items:center;color:rgba(39,38,36,.35)}
+.pcar>div b{position:absolute;left:14px;top:12px;font-size:12px;font-weight:600;color:rgba(39,38,36,.55)}
+.pdots{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:7px;padding:7px 11px;border-radius:12px}
+.pdots i{width:7px;height:7px;border-radius:50%;background:rgba(39,38,36,.3)}.pdots i.on{background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.qa{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rthumb{width:40px;height:52px;border-radius:5px;background:#FBFAF6;box-shadow:inset 0 0 0 1px var(--line),0 2px 6px rgba(39,38,36,.12);transform:rotate(-4deg);padding:7px 6px;display:flex;flex-direction:column;gap:4px;flex:none}
+.rthumb i{display:block;height:2.5px;border-radius:2px;background:#D9D3C7}
+.sharebar{display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden}.sharebar i{flex:1;display:block}
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:8px 16px 56px;display:flex;flex-direction:column;gap:12px;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+.scroll>*,.sheet>*{flex-shrink:0}
+.screen:has(.tabwrap) .scroll{padding-bottom:124px}
+.homebar{position:absolute;left:0;right:0;bottom:0;height:34px;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:45}
+.homebar i{width:134px;height:5px;border-radius:3px;background:var(--ink)}
+.homebar.flow{position:static;flex:none}
+.homebar.dark i{background:#fff}
+
+/* liquid glass (controls and navigation only) */
+.glass{background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-edge)}
+.tabwrap{position:absolute;left:14px;right:14px;bottom:30px;display:flex;gap:10px;align-items:center;z-index:30}
+.tabbar{flex:1;height:62px;border-radius:31px;display:flex;justify-content:space-around;align-items:center;padding:0 6px}
+.tab{letter-spacing:.1px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10px;font-weight:500;color:#7a7a7a;min-width:62px}
+.tab i{display:grid;place-items:center;width:46px;height:28px;border-radius:14px}
+.tab{color:var(--ink)!important}.tab.on{color:var(--ink)}.tabbar{padding:0 5px!important}.tab.on{background:rgba(118,118,128,.14);border-radius:24px;padding:5px 0}.tab.on i{background:none;box-shadow:none}
+.plusbtn{width:62px;height:62px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;flex:none;
+  box-shadow:0 8px 24px rgba(20,20,40,.25),inset 0 1px 0 rgba(255,255,255,.25)}
+.circ{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none}
+.navrow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+.navtitle{font-weight:600;font-size:17px;letter-spacing:-.43px}
+
+/* type */
+/* Apple HIG text styles, Large size: Large Title 34/41, Title 1 28/34, Title 2 22/28, Title 3 20/25, Headline 17/22 semibold,
+   Body 17/22, Callout 16/21, Subheadline 15/20, Footnote 13/18, Caption 1 12/16, Caption 2 11/13 */
+h1,.r{font-family:var(--rounded);font-weight:700}
+h1{font-size:34px;line-height:41px;letter-spacing:.4px}
+.h28{font-size:28px;line-height:34px;letter-spacing:.38px}.h24{font-size:22px;line-height:28px;letter-spacing:-.26px}
+h2{font-family:var(--rounded);font-size:22px;font-weight:700;letter-spacing:-.26px;line-height:28px}
+.amount{font-family:var(--rounded);font-weight:700;letter-spacing:.4px;font-size:48px;line-height:56px}
+.t17{font-size:17px;line-height:22px;font-weight:600;letter-spacing:-.43px}.t16{font-size:17px;line-height:22px;font-weight:600;letter-spacing:-.43px}
+.t15{font-size:17px;line-height:22px;font-weight:600;letter-spacing:-.43px}.t14m{font-size:17px;line-height:22px;font-weight:400;letter-spacing:-.43px}
+.s16{font-size:17px;line-height:22px;letter-spacing:-.43px}.s14{font-size:15px;line-height:20px;letter-spacing:-.23px}.s13{font-size:13px;line-height:18px;letter-spacing:-.08px}.s12{font-size:12px;line-height:16px}
+.muted{color:var(--muted)}.center{text-align:center}
+.label{font-size:15px;line-height:20px;font-weight:400;letter-spacing:-.23px;text-transform:none;color:var(--muted);padding:0 16px}
+.hint{font-size:13px;line-height:18px;color:var(--muted);text-align:center}
+.num{font-variant-numeric:tabular-nums}
+
+/* layout + surfaces */
+.row{display:flex;align-items:center;gap:12px}
+.between{justify-content:space-between}
+.grow{flex:1;min-width:0}
+.stack{display:flex;flex-direction:column;gap:6px}
+.card{background:var(--surface);border-radius:var(--r-card);padding:16px;width:100%}
+.screen:not(.grouped) .card{box-shadow:inset 0 0 0 1px var(--line)}
+.fl{border-radius:var(--r-card);padding:16px;width:100%;display:flex;flex-direction:column;gap:9px}
+.lemon{background:var(--lemon)}.sky{background:var(--sky)}.lilac{background:var(--lilac)}.peach{background:var(--peach)}.cloudbg{background:var(--cloud)}
+.inkcard{background:var(--ink);color:#fff}
+.list{background:var(--surface);border-radius:var(--r-card);overflow:hidden;width:100%}
+.screen:not(.grouped) .list{box-shadow:inset 0 0 0 1px var(--line)}
+.list>*+*{border-top:.5px solid var(--line)}
+.li{display:flex;align-items:center;gap:12px;padding:11px 16px;min-height:44px;font-size:17px;line-height:22px;letter-spacing:-.43px;width:100%;text-align:left}
+.li.hl{background:rgba(246,222,160,.22)}
+.li .time{color:var(--muted);font-weight:400;font-size:15px;letter-spacing:-.23px;width:46px;font-variant-numeric:tabular-nums}
+.sticky{position:sticky;bottom:-56px;margin:4px -16px -56px;padding:12px 16px 46px;background:rgba(242,242,247,.85);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);display:flex;flex-direction:column;gap:12px}
+.dashed{border:1.5px dashed var(--soft);border-radius:var(--r-card);padding:13px 16px;width:100%;font-weight:600;font-size:17px}
+
+/* controls */
+.btn{height:54px;border-radius:25px;font-weight:600;font-size:17px;letter-spacing:-.43px;background:var(--ink);color:var(--on-ink);width:100%;display:flex;align-items:center;justify-content:center;gap:8px;flex:none;transition:transform .1s}
+.btn:active{transform:scale(.98)}
+.btn.secondary{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.btn.soft{background:rgba(255,255,255,.75);color:var(--ink)}
+.btn.sm{height:34px;font-size:15px;letter-spacing:-.23px;border-radius:17px;padding:0 14px;width:auto}
+.btn:disabled{opacity:.45}
+.textbtn{font-size:17px;font-weight:400;letter-spacing:-.43px}
+.x{font-size:17px;width:44px;height:44px;margin:-8px -10px -8px 0}
+.field{background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);border-radius:15px;padding:11px 16px;min-height:44px;font-weight:400;font-size:17px;letter-spacing:-.43px;width:100%}
+.grouped .field{background:var(--surface)}
+.search{display:flex;align-items:center;gap:8px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);border-radius:22px;padding:0 14px;height:44px}
+.search input{flex:1;font-size:17px;letter-spacing:-.43px;height:100%}
+.seg{display:flex;background:rgba(118,118,128,.12)!important;border-radius:999px;padding:3px;gap:2px;width:100%;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.seg button{flex:1;height:30px;border-radius:15px;font-weight:600;font-size:13px;letter-spacing:-.08px;color:var(--ink);text-align:center}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+.switch{width:51px;height:31px;border-radius:16px;background:#d4d4d0;position:relative;flex:none;transition:background .2s}
+.switch.on{background:var(--ink)}
+.switch i{position:absolute;top:2px;left:2px;width:27px;height:27px;box-shadow:0 3px 8px rgba(0,0,0,.15);border-radius:50%;background:#fff;transition:left .2s}
+.switch.on i{left:22px}
+.radio{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--soft);flex:none;display:grid;place-items:center}
+.radio.on{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.radio.on::after{content:'';width:11px;height:11px;border-radius:50%;background:var(--ink)}
+.checkbox{width:22px;height:22px;border-radius:7px;box-shadow:inset 0 0 0 1.5px var(--soft);flex:none;display:grid;place-items:center;font-size:13px;font-weight:800}
+.checkbox.on{background:var(--ink);color:#fff;box-shadow:none}
+
+/* bits */
+.av{border-radius:50%;display:grid;place-items:center;font-family:var(--rounded);font-weight:600;flex:none;line-height:1;color:var(--avatar-text)}
+.faces{display:flex}
+.faces .av{box-shadow:0 0 0 2px var(--surface)}
+.faces .av+.av{margin-left:-7px}
+.toggle-face{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:400;min-height:44px;color:var(--muted);width:52px}
+.toggle-face.out{color:var(--muted)}
+.thumb{border-radius:12px;flex:none;display:grid;place-items:center;font-family:var(--rounded);font-weight:600;font-size:17px}
+.chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;letter-spacing:0;background:var(--ink);color:#fff;flex:none;width:max-content}
+.chip.lemon{background:var(--t-a);color:var(--ink)}.chip.cloud{background:var(--cloud);color:var(--muted)}
+.chip.paid{background:var(--paid-tint);color:var(--paid)}.chip.owe{background:var(--owe-tint);color:var(--owe)}
+.chip.lead{background:var(--ink);color:var(--lemon)}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--live);animation:pulse 1.3s infinite}
+.bar{height:8px;border-radius:4px;background:#E5E5EA;overflow:hidden;width:100%}
+.bar i{display:block;height:100%;background:var(--ink);border-radius:4px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.opt{display:flex;flex-direction:column;gap:10px;text-align:left;transition:box-shadow .2s;background:var(--surface);border-radius:var(--r-card);padding:16px}
+.grouped .opt.lead,.opt.lead{background:var(--surface);box-shadow:inset 0 0 0 2px var(--ink)}
+.opt.lead .bar i{background:var(--ink)}
+.opt.pop{animation:pop .5s}
+.vote{width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--soft);display:grid;place-items:center;flex:none;font-size:13px;font-weight:900}
+.vote.on{background:var(--ink);color:#fff;box-shadow:none}
+.linkish{font-size:15px;font-weight:400;letter-spacing:-.23px;min-height:44px;margin:-10px 0;color:var(--ink);display:inline-flex;align-items:center;gap:3px}
+.toast{position:absolute;top:58px;left:16px;right:16px;background:var(--ink);color:#fff;border-radius:22px;padding:12px 18px;font-weight:600;font-size:15px;letter-spacing:-.23px;z-index:70;animation:toastIn .5s cubic-bezier(.32,.72,0,1) both;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.sheet-wrap{position:absolute;inset:0;background:rgba(0,0,0,.32);display:flex;flex-direction:column;justify-content:flex-end;z-index:50;animation:fadeIn .3s ease-out both}
+.sheet{padding-left:16px!important;padding-right:16px!important;background:var(--bg);border-radius:29px 29px 0 0;padding:10px 18px 0;display:flex;flex-direction:column;gap:14px;animation:up .48s cubic-bezier(.32,.72,0,1) both;max-height:93%;overflow-y:auto;scrollbar-width:none}
+.sheet .field,.sheet .search{background:var(--surface)}
+.sheet .seg{background:rgba(20,20,20,.06)}
+.grabber{width:40px;height:5px;border-radius:3px;background:#d6d6d2;align-self:center;flex:none}
+.check{width:88px;height:88px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:40px;font-weight:700;align-self:center;animation:pop .5s}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--ink);animation:spin .8s linear infinite;flex:none}
+.linkbtn{font-size:15px;letter-spacing:-.23px;color:var(--muted);text-decoration:underline;align-self:center;padding:12px}
+.shimmer{background:linear-gradient(90deg,var(--cloud) 0%,#fff 50%,var(--cloud) 100%);background-size:200% 100%;animation:shim 1s linear infinite;border-radius:8px}
+.cover{height:150px;border-radius:15px;position:relative;overflow:hidden;flex:none}
+.cover.small{height:120px}
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.action{border-radius:15px;padding:12px 4px 10px;min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:500;letter-spacing:-.08px}
+.daychips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.daychips button{height:34px;padding:0 14px;border-radius:17px;font-size:15px;letter-spacing:-.23px;font-weight:500;background:var(--surface);color:var(--muted);flex:none}
+.daychips button.on{background:var(--ink);color:#fff}
+.photos{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px;padding:0 18px;scrollbar-width:none}
+.photos>*{scroll-snap-align:start;flex:none}
+.photo{width:230px;height:150px;border-radius:18px;position:relative;overflow:hidden}
+.photo b{position:absolute;left:10px;bottom:8px;font-size:11px;font-weight:700;color:rgba(0,0,0,.55)}
+.menuph{width:92px;height:124px;border-radius:12px;background:#fbf8f1;box-shadow:inset 0 0 0 1px var(--line);padding:12px 10px;display:flex;flex-direction:column;gap:6px;flex:none}
+.menuph i{display:block;height:4px;border-radius:2px;background:#ddd6c7}
+.camera{position:absolute;inset:0;background:#111;display:flex;flex-direction:column;align-items:center;padding-top:54px;color:#fff;animation:fade .2s;z-index:5}
+.receipt{width:224px;background:#fbfaf6;border-radius:4px;padding:16px 16px 22px;display:flex;flex-direction:column;gap:7px;transform:rotate(-2deg);box-shadow:0 20px 40px rgba(0,0,0,.5);color:#333;font:11px/1.2 ui-monospace,Menlo,monospace}
+.receipt .ln{display:flex;justify-content:space-between}
+.frame{position:absolute;inset:-18px;border:2px solid rgba(255,255,255,.85);border-radius:18px;clip-path:polygon(0 0,22% 0,22% 3%,78% 3%,78% 0,100% 0,100% 18%,97% 18%,97% 82%,100% 82%,100% 100%,78% 100%,78% 97%,22% 97%,22% 100%,0 100%,0 82%,3% 82%,3% 18%,0 18%)}
+.shutter{width:74px;height:74px;border-radius:50%;border:4px solid #fff;display:grid;place-items:center}
+.shutter i{width:58px;height:58px;border-radius:50%;background:#fff;display:block}
+.scanline{position:absolute;left:-18px;right:-18px;height:3px;background:var(--live);box-shadow:0 0 18px var(--live);animation:scan 1.3s ease-in-out infinite}
+.item{display:flex;flex-direction:column;gap:10px;padding:14px 16px}
+.paychips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.paychips span{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px 0 5px;border-radius:17px;background:var(--cloud);font-size:15px;font-weight:400;flex:none}
+
+/* Live Activity: Dynamic Island */
+.di{position:absolute;top:11px;left:50%;transform:translateX(-50%);height:36px;width:174px;border-radius:20px;background:#000;color:#fff;z-index:62;display:flex;align-items:center;justify-content:space-between;padding:0 13px 0 6px;animation:diin .4s cubic-bezier(.2,.8,.2,1)}
+.di-ic{width:24px;height:24px;border-radius:50%;background:var(--butter);color:var(--ink);display:grid;place-items:center;flex:none}
+.di-tx{font-size:12.5px;font-weight:700;color:var(--butter);font-variant-numeric:tabular-nums;animation:pop .4s}
+.di.open{width:380px;height:auto;border-radius:44px;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:9px;padding:16px 20px 18px;animation:diopen .32s cubic-bezier(.2,.8,.2,1)}
+.di-scrim{position:absolute;inset:0;z-index:61}
+.di-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden;flex:1}.di-bar i{display:block;height:100%;border-radius:3px;background:rgba(255,255,255,.55);transition:width .5s}
+.di-bar.lead i{background:var(--butter)}
+.di-btn{height:40px;border-radius:20px;background:rgba(255,255,255,.16);color:#fff;font-weight:700;font-size:14px;text-align:center;margin-top:3px}
+@keyframes diin{from{width:124px}to{width:174px}}
+@keyframes diopen{from{transform:translateX(-50%) scale(.55);opacity:.3}to{transform:translateX(-50%);opacity:1}}
+/* friend's lock screen in the panel: long-press notification + Live Activity */
+.mlock{position:relative;border-radius:24px;overflow:hidden;background:linear-gradient(160deg,#3a4a5c,#1d2430);color:#fff;padding:12px 12px 14px;display:flex;flex-direction:column;gap:9px;min-height:262px}
+.mlock-top{display:flex;flex-direction:column;align-items:center;gap:1px}.mlock-top span{font-size:11.5px;opacity:.7}
+.mclock{font-size:42px;font-weight:600;letter-spacing:-.02em;line-height:1}
+.mnote{background:rgba(255,255,255,.2);border-radius:16px;padding:10px 11px;display:flex;gap:9px;font-size:12.5px;line-height:1.3;transition:transform .18s;user-select:none;-webkit-user-select:none;cursor:pointer;touch-action:none;text-align:left}
+.mnote.press{transform:scale(.95)}
+.mapp{width:28px;height:28px;border-radius:7px;background:var(--butter);color:var(--ink);display:grid;place-items:center;font-weight:700;font-family:var(--rounded);flex:none;font-size:14px}
+.mla{background:rgba(0,0,0,.42);border-radius:18px;padding:11px 12px;display:flex;flex-direction:column;gap:8px}
+.mla-bars{display:flex;gap:6px}.mla-bars .di-bar{flex:none;width:100%}.mla-bars>div{flex:1;display:flex;flex-direction:column;gap:4px;font-size:10.5px;opacity:.85}
+.mexp{position:absolute;inset:0;background:rgba(10,14,20,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);padding:14px 12px;display:flex;flex-direction:column;justify-content:center;gap:8px;animation:fade .2s;z-index:2}
+.mexp .mnote{background:rgba(255,255,255,.94);color:var(--ink);cursor:default;animation:pop .3s}
+.mactions{background:rgba(255,255,255,.9);color:var(--ink);border-radius:14px;overflow:hidden;align-self:flex-end;width:80%;animation:drop .25s}
+.mactions button{display:flex;justify-content:space-between;width:100%;padding:10px 12px;font-size:13.5px;font-weight:500}
+.mactions button+button{border-top:.5px solid rgba(0,0,0,.14)}.mactions button:hover{background:rgba(0,0,0,.05)}
+
+/* Ren's phone: lock screen + browser */
+.lock{position:absolute;inset:0;background:linear-gradient(160deg,#3a4a5c,#1d2430);color:#fff;display:flex;flex-direction:column;align-items:center;padding-top:96px;gap:4px}
+.lock .clock{font-size:78px;font-weight:600;letter-spacing:-.03em;line-height:1}
+.lnotif{margin-top:36px;width:370px;background:rgba(255,255,255,.18);backdrop-filter:blur(20px);border-radius:22px;padding:12px 14px;display:flex;gap:10px;text-align:left;animation:drop .35s}
+.appicon{width:38px;height:38px;border-radius:9px;background:#25d366;flex:none;display:grid;place-items:center;font-weight:700;font-size:16px}
+.browser{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--surface);padding-top:54px}
+.browser .scroll{padding-bottom:20px}
+.urlbar{flex:none;padding:8px 14px 0;background:#f4f4f2;border-top:1px solid var(--line)}
+.urlbar .addr{height:44px;border-radius:14px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.08);display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px}
+.appbanner{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--cloud);font-size:13px}
+.postcard{border-radius:26px;padding:22px;background:var(--peach);display:flex;flex-direction:column;gap:10px;position:relative;overflow:hidden}
+.stamp{position:absolute;right:16px;top:16px;width:56px;height:66px;border:2px dashed rgba(20,20,20,.35);border-radius:6px;display:grid;place-items:center;font-size:11px;font-weight:700;color:rgba(20,20,20,.55);transform:rotate(6deg);text-align:center;line-height:1.2;font-family:var(--rounded)}
+
+@keyframes pushIn{from{opacity:.4;transform:translateX(34%)}to{opacity:1;transform:none}}
+@keyframes popIn{from{opacity:.4;transform:translateX(-26%)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes fadeOut{from{opacity:1}to{opacity:0}}
+@keyframes down{from{transform:none}to{transform:translateY(100%)}}
+@keyframes menuIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes menuOut{from{opacity:1;transform:none}to{opacity:0;transform:scale(.7)}}
+@keyframes toastIn{from{opacity:0;transform:translateY(-24px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes drop{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes pop{0%{transform:scale(.96)}50%{transform:scale(1.02)}100%{transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes shim{to{background-position:-200% 0}}
+@keyframes scan{0%{top:0}50%{top:100%}100%{top:0}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* demo panel (desktop only) */
+.panel{width:330px;flex:none;position:sticky;top:28px;display:flex;flex-direction:column;gap:12px;font-size:14px}
+.panel .box{background:#fff;border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:9px}
+.panel h3{font-family:var(--rounded);font-size:17px;font-weight:600;letter-spacing:-.43px}
+.step{display:flex;gap:10px;align-items:center;color:var(--soft);font-size:13.5px}
+.step.done{color:var(--ink)}
+.step.now{color:var(--ink);font-weight:600}
+.step b{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;box-shadow:inset 0 0 0 1.5px var(--line);flex:none}
+.step.done b{background:var(--ink);color:#fff;box-shadow:none}
+.step.now b{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.notif{background:#2a2a2a;color:#fff;border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;animation:drop .3s}
+.notif .opts{display:flex;gap:6px;flex-wrap:wrap}
+.notif .opts button{background:rgba(255,255,255,.14);border-radius:10px;padding:7px 10px;font-size:12.5px;font-weight:600}
+.notif .opts button:hover{background:rgba(255,255,255,.24)}
+.jump{display:flex;flex-wrap:wrap;gap:6px}
+.jump button{border-radius:999px;padding:7px 11px;font-size:12.5px;font-weight:600;box-shadow:inset 0 0 0 1px var(--line)}
+.jump button:hover{box-shadow:inset 0 0 0 1px var(--ink)}
+
+/* on a real phone: full screen, no frame, no fake status bar, Ari only */
+@media (max-width:520px){
+  .stage{padding:0;display:block}
+  .panel,.devlabel,.devcol.ren{display:none}
+  .device{width:100vw;height:100vh;height:100dvh;border-radius:0;box-shadow:none}
+  .statusbar,.homebar:not(.flow){display:none}
+  .screen,.camera{padding-top:env(safe-area-inset-top)}
+  .homebar.flow{height:env(safe-area-inset-bottom)}.homebar.flow i{display:none}
+  .tabwrap{bottom:calc(env(safe-area-inset-bottom) + 8px)}
+  .toast{top:calc(env(safe-area-inset-top) + 8px)}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"></script>
+<script>
+const { useState, useEffect, useRef } = React;
+const html = htm.bind(React.createElement);
+
+/* ===== Mock data ===== */
+const PEOPLE = {
+  A:{name:'Ari', fl:'var(--p-a)', tint:'var(--t-a)'}, C:{name:'Cheryl', fl:'var(--p-c)', tint:'var(--t-c)'}, Y:{name:'Yoko', fl:'var(--p-y)', tint:'var(--t-y)'},
+  N:{name:'Nic', fl:'var(--p-n)', tint:'var(--t-n)'}, R:{name:'Ren', fl:'var(--p-r)', tint:'var(--t-r)'}
+};
+const nm = id => id === 'A' ? 'You' : PEOPLE[id].name;
+const nmA = id => id === 'A' ? 'Ari (you)' : PEOPLE[id].name;
+// the three restaurants from the wireflow (rating, price and distance as shown on Google Maps)
+const PLACES = {
+  ramiro:{short:'Ramiro', name:'Cervejaria Ramiro', kind:'Seafood', rating:'4.4', count:'20 952', price:'€50+', drive:'4 min', dist:'150 m', fl:'#CFE6F7'},
+  sihi:{short:'Sihi mama', name:'Sihi mama dumpling', kind:'Dumplings', rating:'4.9', count:'3 375', price:'€10–15', drive:'1 min', dist:'300 m', fl:'#FFE4D6'},
+  maria:{short:'Maria', name:'Maria Food Hub', kind:'Food hall', rating:'4.6', count:'1 666', price:'€10–15', drive:'6 min', dist:'650 m', fl:'#E9F2D6'},
+  // invented places, for adding options in the demo
+  mesa:{short:'Mesa Verde', name:'Mesa Verde', kind:'Seasonal Portuguese', rating:'4.6', count:'1 204', price:'€25–35', drive:'9 min', dist:'1.1 km', fl:'#DDEFD9', demo:true, savedBy:'C'},
+  largo:{short:'Taberna', name:'Taberna do Largo', kind:'Petiscos', rating:'4.7', count:'2 310', price:'€15–25', drive:'7 min', dist:'800 m', fl:'#FCE7CF', demo:true, savedBy:'Y'}
+};
+const pmeta = k => html`★ ${PLACES[k].rating} (${PLACES[k].count}) · ${PLACES[k].price} · <span style=${{display:'inline-flex', verticalAlign:'-2px'}}><${Icon} n="car" size=${14}/></span> ${PLACES[k].drive}`;
+const PREFS = { C:['ramiro','maria','sihi','mesa','largo'], R:['ramiro','sihi','maria','mesa','largo'], Y:['sihi','maria','ramiro','largo','mesa'], N:['ramiro','largo','maria','sihi','mesa'] };
+const DELAY = { C:1400, R:2800, Y:4300, N:14000 };
+const METHOD_OF = { C:'MB Way', Y:'Revolut', N:'Bank transfer', R:'MB Way' };
+// expenses before dinner: €1,032, split between the four friends
+const BASE_EXP = [
+  {id:'airbnb', name:'Airbnb · 3 nights', cat:'Stay', day:'Sat 21', payer:'C', amount:640, who:['A','C','Y','N']},
+  {id:'car', name:'Car rental', cat:'Transport', day:'Sat 21', payer:'N', amount:240, who:['A','C','Y','N']},
+  {id:'groceries', name:'Groceries', cat:'Food', day:'Sat 21', payer:'N', amount:72, who:['A','C','Y','N']},
+  {id:'tuktuk', name:'Tuk-tuk tour', cat:'Transport', day:'Sun 22', payer:'Y', amount:56, who:['A','C','Y','N']},
+  {id:'nata', name:'Pastéis de nata', cat:'Food', day:'Mon 23', payer:'A', amount:24, who:['A','C','Y','N']}
+];
+const RECEIPT = [['Vinho tinto ×2', 42], ['Gambas ao alho', 38], ['Amêijoas', 34], ['Prego ×5', 40], ['Pão e manteiga', 14]];
+const BILL_ITEMS = [{id:'wine', name:'Wine · 1', amount:42}, {id:'plates', name:'Sharing plates · 4 dishes', amount:126}];
+const BILL_TOTAL = 168;
+const DAYS = {
+  sat:{chip:'Sat 21', items:[['15:00', 'Check-in · Airbnb in Graça', 'Stay'], ['21:00', 'Fado night', 'Music']]},
+  sun:{chip:'Sun 22', items:[['10:00', 'Sintra day trip', 'Day trip'], ['20:30', 'Dinner at home', 'Food']]},
+  mon:{chip:'Mon 23', items:[['11:00', 'Tile Museum', 'Museum'], ['20:00', 'Dinner at KFC', 'Food']]},
+  tue:{chip:'Today'}
+};
+const METHODS = [
+  {id:'mbway', label:'MB Way', sub:p => `${p} · +351 9•• ••• 448`},
+  {id:'bank', label:'Bank transfer', sub:p => `To the IBAN ${p} saved`},
+  {id:'revolut', label:'Revolut', sub:p => '@' + p.toLowerCase()},
+  {id:'cash', label:'Paid in cash', sub:() => 'Just mark it as settled'}
+];
+
+/* ===== Money maths (real, on mock data) ===== */
+const r2 = n => Math.round(n * 100) / 100;
+const eur = n => '€' + r2(Math.abs(n)).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+const eur0 = n => { const v = r2(Math.abs(n)); return '€' + (Number.isInteger(v) ? v.toLocaleString('en-US') : v.toLocaleString('en-US', {minimumFractionDigits:2})); };
+const listNames = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+const tkey = t => t.from + '>' + t.to;
+const placeName = s => s.dinner ? PLACES[s.dinner].name : 'dinner';
+function dinnerExpense(s){
+  if (!s.expenseSaved) return null;
+  return {id:'dinner', name:'Dinner at ' + placeName(s), cat:'Food', day:'Today', payer:'A', amount:BILL_TOTAL, items:s.items, split:s.split, who:s.table};
+}
+function shares(e){
+  const o = {};
+  if (e.items && e.split === 'item') e.items.forEach(it => { const w = it.who.length ? it.who : e.who; w.forEach(p => o[p] = (o[p] || 0) + it.amount / w.length); });
+  else e.who.forEach(p => o[p] = (o[p] || 0) + e.amount / e.who.length);
+  return o;
+}
+const baseExp = s => s.renScope === 'trip' && s.crew.includes('R') ? BASE_EXP.map(e => ({...e, who:[...e.who, 'R']})) : BASE_EXP;
+const expenses = s => { const d = dinnerExpense(s); const x = s.extraExp || []; return d ? [...baseExp(s), d, ...x] : [...baseExp(s), ...x]; };
+function nets(s){
+  const n = {}; s.crew.forEach(p => n[p] = 0);
+  for (const e of expenses(s)){ n[e.payer] = (n[e.payer] || 0) + e.amount; const sh = shares(e); for (const p in sh) n[p] = (n[p] || 0) - sh[p]; }
+  return n;
+}
+function simplify(n){
+  const cr = [], db = [];
+  for (const p in n){ const v = r2(n[p]); if (v > 0.004) cr.push([p, v]); else if (v < -0.004) db.push([p, -v]); }
+  cr.sort((a, b) => b[1] - a[1]); db.sort((a, b) => b[1] - a[1]);
+  const out = []; let i = 0, j = 0;
+  while (i < db.length && j < cr.length){
+    const amt = Math.min(db[i][1], cr[j][1]);
+    out.push({from:db[i][0], to:cr[j][0], amount:r2(amt)});
+    db[i][1] -= amt; cr[j][1] -= amt;
+    if (db[i][1] < 0.005) i++; if (cr[j][1] < 0.005) j++;
+  }
+  return out;
+}
+const naiveCount = s => expenses(s).reduce((c, e) => c + Object.keys(shares(e)).filter(p => p !== e.payer).length, 0);
+const transfersOf = s => simplify(nets(s));
+const myShare = s => expenses(s).reduce((a, e) => a + (shares(e).A || 0), 0);
+const tripTotal = s => expenses(s).reduce((a, e) => a + e.amount, 0);
+
+/* ===== Poll logic ===== */
+const renActive = s => s.crew.includes('R') && (s.renMode === 'app' || s.renJoined);
+const voters = s => s.crew.filter(c => c !== 'R' || renActive(s));
+function tally(poll){ const c = {}; poll.options.forEach(o => c[o] = 0); Object.values(poll.votes).forEach(o => { if (o in c) c[o]++; }); return c; }
+function pollSummary(p){
+  const c = tally(p); const sorted = p.options.map(o => [o, c[o]]).sort((a, b) => b[1] - a[1]); const [l, n2] = sorted; const sec = n2 ? n2[1] : 0;
+  if (p.status === 'closed') return {head:`${PLACES[p.winner].short} won ${p.tallyText}`, compact:`${PLACES[p.winner].short} won`};
+  if (p.status === 'tie') return {head:'It’s a tie · Ari picks', compact:'Tie'};
+  if (!l || l[1] === 0) return {head:'No votes yet', compact:'0 votes'};
+  if (sec === l[1]) return {head:`${PLACES[l[0]].short} and ${PLACES[n2[0]].short} tied ${l[1]}–${sec}`, compact:`Tied ${l[1]}–${sec}`};
+  return {head:`${PLACES[l[0]].short} leads ${l[1]}–${sec}`, compact:`${PLACES[l[0]].short} ${l[1]}–${sec}`, lead:l[0]};
+}
+const pick = (pid, options) => PREFS[pid].find(o => options.includes(o)) || options[0];
+function finalize(p, winner){
+  const t = Object.values(tally(p.poll)).sort((a, b) => b - a).join('–');
+  return {...p, poll:{...p.poll, status:'closed', winner, tallyText:t}, dinner:winner};
+}
+function closePoll(p){
+  const c = tally(p.poll); const max = Math.max(...Object.values(c));
+  if (max === 0) return {...p, toast:{msg:'No votes yet', id:Date.now()}};
+  const leaders = p.poll.options.filter(o => c[o] === max);
+  if (leaders.length > 1) return {...p, poll:{...p.poll, status:'tie', tied:leaders}};
+  return finalize(p, leaders[0]);
+}
+function sendPoll(p){
+  const now = Date.now(), voteAt = {};
+  voters(p).filter(c => c !== 'A').forEach(c => voteAt[c] = now + DELAY[c]);
+  return {...p, poll:{question:p.draft.question.trim() || 'Where should we eat tonight?', options:[...p.draft.options], votes:{}, voteAt, status:'live', closes:p.draft.closes},
+          screen:'poll', sheet:null};
+}
+// adding Ren later also seats him at the table if the bill isn't saved yet
+function addRenPatch(prev, atDinner = true){
+  const patch = {crew:[...prev.crew, 'R']};
+  if (atDinner && prev.itemsInit && !prev.expenseSaved){
+    patch.table = [...prev.table, 'R'];
+    patch.items = prev.items.map(it => it.who.length === prev.table.length ? {...it, who:[...it.who, 'R']} : it);
+  }
+  return patch;
+}
+const startBill = (p, source) => ({...p, screen:'split', sheet:null, itemsInit:true, billSource:source,
+  split: source === 'scan' ? 'item' : 'equal', table:[...p.crew], items: BILL_ITEMS.map(i => ({...i, who:[...p.crew]}))});
+
+/* ===== State + demo presets ===== */
+function initial(renMode = 'app'){
+  PEOPLE.R.name = 'Ren';
+  return {renScope:'plans', gsheet:null, extraExp:[], extraAct:[], saved:SAVED0.map(x => ({...x})), plans:PLANS0.map(x => ({...x})), myName:'Ari',
+    getPaid:{mbway:'+351 912 345 112', iban:'PT50 0035 0000 1234 5678 9015 4'}, crews:[{n:'Uni friends', ids:['A','C','Y','N']}], prefs:{remind:true, updates:true, look:'System'},
+    screen:'home', sheet:null, placeSheet:null, settleKey:null, visited:{home:true},
+    crew:['A','C','Y','N'], renMode, renJoined:false, day:'tue',
+    draft:{question:'Where should we eat tonight?', options:['ramiro','sihi','maria'], closes:'all', notify:true},
+    poll:null, lastVote:null, dinner:null,
+    items:[], table:[], split:'item', itemsInit:false, billSource:null, expenseSaved:false,
+    balTab:'balances', paid:{}, methods:{}, tripClosed:false, toast:null
+  };
+}
+function preset(name, renMode){
+  if (name === 'start') return initial(renMode);
+  let p = initial(renMode);
+  p.visited = {home:true, trip:true}; p.crew = [...p.crew, 'R']; p.renJoined = renMode === 'web';
+  if (name === 'poll') return sendPoll(p);
+  p.poll = {question:p.draft.question, options:[...p.draft.options], votes:{A:'ramiro', C:'ramiro', R:'ramiro', N:'ramiro', Y:'sihi'},
+            voteAt:{}, status:'closed', winner:'ramiro', tallyText:'4–1–0', announced:true};
+  p.dinner = 'ramiro'; p.screen = 'trip'; p.visited.poll = true;
+  if (name === 'decided') return p;
+  p = startBill(p, 'scan');
+  p.items = p.items.map(it => it.id === 'wine' ? {...it, who:['A','C','Y']} : it);
+  p.expenseSaved = true; p.screen = 'balances'; p.visited.split = true;
+  return p;
+}
+
+/* ===== Small components ===== */
+// SF Symbols can't ship in a web page, so these are Lucide stand-ins drawn at SF's regular weight
+const ICONS = {"Home": "<path d=\"M2.75 11.25L12 3.75L21.25 11.25\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M5.5 9.25V19C5.5 19.83 6.17 20.5 7 20.5H17C17.83 20.5 18.5 19.83 18.5 19V9.25\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M10 20.5V15.25C10 14.700 10.45 14.25 11 14.25H13C13.55 14.25 14 14.700 14 15.25V20.5\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "Wishlist": "<path d=\"M7 3.5H17C17.83 3.5 18.5 4.17 18.5 5V20.05C18.5 20.46 18.04 20.7 17.71 20.47L12 16.5L6.29 20.47C5.96 20.7 5.5 20.46 5.5 20.05V5C5.5 4.17 6.17 3.5 7 3.5Z\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "Expenses": "<path d=\"M3.25 8.5C3.25 7.12 4.37 6 5.75 6H18.25C19.63 6 20.75 7.12 20.75 8.5V17.75C20.75 19.13 19.63 20.25 18.25 20.25H5.75C4.37 20.25 3.25 19.13 3.25 17.75Z\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M5.5 6L15.3 3.55C16.25 3.31 17.1 4.03 17.1 5V6\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M20.75 10.75H16.75C15.65 10.75 14.75 11.65 14.75 12.75V13C14.75 14.1 15.65 15 16.75 15H20.75\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M17 12.88H17.01\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "Profile": "<path d=\"M21.25 12A9.25 9.25 0 1 1 2.75 12A9.25 9.25 0 1 1 21.25 12Z\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M15.25 9.75A3.25 3.25 0 1 1 8.75 9.75A3.25 3.25 0 1 1 15.25 9.75Z\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M6.4 18.7C7.55 16.75 9.6 15.5 12 15.5C14.4 15.5 16.45 16.75 17.6 18.7\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "plus": "<path d=\"M12 4.75V19.25\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> <path d=\"M4.75 12H19.25\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "back": "<path d=\"m15 18-6-6 6-6\" />", "more": "<circle cx=\"12\" cy=\"12\" r=\"1\" /> <circle cx=\"19\" cy=\"12\" r=\"1\" /> <circle cx=\"5\" cy=\"12\" r=\"1\" />", "chev": "<path d=\"m9 18 6-6-6-6\" />", "poll": "<path d=\"M6 20V13\"/><path d=\"M12 20V5\"/><path d=\"M18 20V10\"/>", "activity": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\" /> <circle cx=\"12\" cy=\"10\" r=\"3\" />", "expense": "<rect width=\"20\" height=\"14\" x=\"2\" y=\"5\" rx=\"2\" /> <line x1=\"2\" x2=\"22\" y1=\"10\" y2=\"10\" />", "invite": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /> <circle cx=\"9\" cy=\"7\" r=\"4\" /> <line x1=\"19\" x2=\"19\" y1=\"8\" y2=\"14\" /> <line x1=\"22\" x2=\"16\" y1=\"11\" y2=\"11\" />", "link": "<path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\" /> <path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\" />", "search": "<circle cx=\"11\" cy=\"11\" r=\"8\" /> <path d=\"m21 21-4.3-4.3\" />", "camera": "<path d=\"M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z\" /> <circle cx=\"12\" cy=\"13\" r=\"3\" />", "edit": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" /> <path d=\"m15 5 4 4\" />", "lock": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\" /> <path d=\"M7 11V7a5 5 0 0 1 10 0v4\" />", "out": "<path d=\"M7 7h10v10\" /> <path d=\"M7 17 17 7\" />", "info": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M12 16v-4\" /> <path d=\"M12 8h.01\" />", "stay": "<path d=\"M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8\" /> <path d=\"M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4\" /> <path d=\"M12 4v6\" /> <path d=\"M2 18h20\" />", "time": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <polyline points=\"12 6 12 12 16 14\" />", "dates": "<path d=\"M8 2v4\" /> <path d=\"M16 2v4\" /> <rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\" /> <path d=\"M3 10h18\" />", "go": "<path d=\"M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z\" /> <path d=\"M15 5.764v15\" /> <path d=\"M9 3.236v15\" />", "eat": "<path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2\" /> <path d=\"M7 2v20\" /> <path d=\"M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7\" />", "todo": "<path d=\"M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z\" /> <path d=\"M13 5v2\" /> <path d=\"M13 17v2\" /> <path d=\"M13 11v2\" />", "custom": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" /> <path d=\"m15 5 4 4\" />", "people": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /> <circle cx=\"9\" cy=\"7\" r=\"4\" /> <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" /> <path d=\"M16 3.13a4 4 0 0 1 0 7.75\" />", "wallet": "<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\" /> <path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\" />", "coffee": "<path d=\"M10 2v2\" /> <path d=\"M14 2v2\" /> <path d=\"M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1\" /> <path d=\"M6 2v2\" />", "landmark": "<line x1=\"3\" x2=\"21\" y1=\"22\" y2=\"22\" /> <line x1=\"6\" x2=\"6\" y1=\"18\" y2=\"11\" /> <line x1=\"10\" x2=\"10\" y1=\"18\" y2=\"11\" /> <line x1=\"14\" x2=\"14\" y1=\"18\" y2=\"11\" /> <line x1=\"18\" x2=\"18\" y1=\"18\" y2=\"11\" /> <polygon points=\"12 2 20 7 4 7\" />", "music": "<path d=\"M9 18V5l12-2v13\" /> <circle cx=\"6\" cy=\"18\" r=\"3\" /> <circle cx=\"18\" cy=\"16\" r=\"3\" />", "clapper": "<path d=\"M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z\" /> <path d=\"m6.2 5.3 3.1 3.9\" /> <path d=\"m12.4 3.4 3.1 4\" /> <path d=\"M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z\" />", "check": "<path d=\"M20 6 9 17l-5-5\" />", "x": "<path d=\"M18 6 6 18\" /> <path d=\"m6 6 12 12\" />", "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\" /> <path d=\"M12 2v2\" /> <path d=\"M12 20v2\" /> <path d=\"m4.93 4.93 1.41 1.41\" /> <path d=\"m17.66 17.66 1.41 1.41\" /> <path d=\"M2 12h2\" /> <path d=\"M20 12h2\" /> <path d=\"m6.34 17.66-1.41 1.41\" /> <path d=\"m19.07 4.93-1.41 1.41\" />", "Home-filled": "<path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M4.63 18.92 L4.65 19.36 L4.71 19.62 L4.79 19.87 L4.95 20.20 L5.19 20.54 L5.44 20.79 L5.79 21.04 L6.02 21.16 L6.36 21.29 L6.63 21.35 L6.89 21.37 L10.00 21.38 L10.00 15.22 L10.02 15.08 L10.08 14.87 L10.18 14.68 L10.37 14.47 L10.49 14.39 L10.61 14.33 L10.82 14.27 L11.04 14.25 L13.14 14.26 L13.28 14.29 L13.42 14.34 L13.54 14.41 L13.71 14.54 L13.84 14.71 L13.91 14.83 L13.96 14.97 L13.99 15.11 L14.00 21.38 L17.21 21.36 L17.58 21.30 L17.99 21.16 L18.22 21.04 L18.44 20.89 L18.64 20.72 L18.87 20.46 L19.10 20.10 L19.21 19.86 L19.30 19.61 L19.35 19.34 L19.37 19.01 L19.37 10.86 L20.77 11.98 L21.00 12.09 L21.26 12.12 L21.43 12.11 L21.67 12.02 L21.87 11.87 L21.98 11.73 L22.06 11.58 L22.12 11.33 L22.12 11.16 L22.06 10.91 L21.97 10.76 L21.80 10.57 L12.55 3.07 L12.33 2.94 L12.17 2.89 L11.91 2.88 L11.67 2.94 L11.45 3.07 L2.20 10.57 L2.08 10.69 L1.94 10.91 L1.88 11.16 L1.88 11.33 L1.94 11.58 L2.02 11.73 L2.13 11.87 L2.33 12.02 L2.57 12.11 L2.74 12.12 L3.00 12.09 L3.23 11.98 L4.62 10.86 Z \" fill=\"currentColor\" stroke=\"none\"/>", "Expenses-filled": "<path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M2.38 17.78 L2.39 18.10 L2.43 18.37 L2.49 18.63 L2.57 18.89 L2.67 19.13 L2.79 19.37 L2.92 19.59 L3.20 19.96 L3.42 20.19 L3.62 20.36 L3.83 20.52 L4.05 20.66 L4.46 20.87 L4.70 20.96 L4.96 21.03 L5.23 21.08 L5.50 21.12 L5.80 21.12 L18.26 21.12 L18.74 21.09 L19.07 21.02 L19.51 20.88 L19.75 20.77 L19.98 20.64 L20.20 20.50 L20.46 20.30 L20.78 19.98 L20.99 19.72 L21.23 19.34 L21.34 19.10 L21.46 18.79 L21.53 18.53 L21.61 18.06 L21.62 17.75 L21.62 13.18 L21.56 13.48 L21.49 13.66 L21.30 14.02 L21.18 14.18 L21.05 14.33 L20.74 14.58 L20.57 14.69 L20.20 14.84 L19.80 14.92 L19.60 14.93 L16.70 14.92 L16.30 14.84 L15.93 14.69 L15.60 14.46 L15.32 14.18 L15.09 13.85 L14.94 13.48 L14.86 13.08 L14.86 12.68 L14.94 12.28 L15.09 11.91 L15.20 11.74 L15.45 11.43 L15.76 11.18 L16.12 10.99 L16.50 10.87 L16.90 10.83 L19.60 10.83 L20.00 10.87 L20.38 10.99 L20.74 11.18 L21.05 11.43 L21.18 11.58 L21.30 11.74 L21.49 12.10 L21.56 12.28 L21.62 12.58 L21.62 8.47 L21.61 8.22 L21.58 7.95 L21.51 7.62 L21.36 7.18 L21.21 6.88 L21.08 6.66 L20.93 6.44 L20.58 6.06 L20.38 5.89 L20.17 5.73 L19.78 5.49 L19.54 5.38 L19.30 5.29 L18.97 5.20 L18.50 5.13 L17.98 5.12 L17.97 4.84 L17.95 4.62 L17.90 4.40 L17.84 4.19 L17.66 3.80 L17.55 3.62 L17.40 3.43 L17.22 3.24 L17.06 3.10 L16.89 2.98 L16.70 2.88 L16.48 2.78 L16.27 2.71 L16.05 2.66 L15.83 2.63 L15.46 2.64 L15.10 2.70 L5.25 5.16 L4.93 5.23 L4.49 5.37 L4.25 5.48 L4.02 5.61 L3.74 5.79 L3.40 6.08 L3.17 6.32 L2.90 6.69 L2.74 6.97 L2.56 7.40 L2.47 7.72 L2.41 7.99 L2.38 8.50 Z M12.61 5.12 L15.51 4.40 L15.64 4.38 L15.74 4.38 L15.86 4.41 L15.96 4.47 L16.04 4.53 L16.12 4.63 L16.17 4.73 L16.21 4.84 L16.22 4.97 L16.23 5.12 Z M18.00 12.85 L17.97 12.65 L17.91 12.47 L17.81 12.30 L17.68 12.15 L17.53 12.03 L17.35 11.94 L17.16 11.89 L16.97 11.88 L16.77 11.91 L16.59 11.97 L16.42 12.07 L16.27 12.20 L16.15 12.35 L16.06 12.53 L16.01 12.72 L16.00 12.91 L16.03 13.11 L16.09 13.29 L16.19 13.46 L16.32 13.61 L16.47 13.73 L16.65 13.82 L16.84 13.87 L17.03 13.88 L17.23 13.85 L17.41 13.79 L17.58 13.69 L17.73 13.56 L17.85 13.41 L17.94 13.23 L17.99 13.04 Z \" fill=\"currentColor\" stroke=\"none\"/>", "Wishlist-filled": "<path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M7.00 2.62 L6.61 2.66 L6.41 2.70 L6.10 2.80 L5.82 2.94 L5.46 3.19 L5.24 3.41 L5.11 3.56 L4.88 3.93 L4.76 4.22 L4.70 4.41 L4.64 4.74 L4.62 5.08 L4.63 19.92 L4.65 20.31 L4.74 20.59 L4.81 20.75 L4.92 20.89 L5.17 21.15 L5.49 21.33 L5.65 21.39 L6.01 21.43 L6.19 21.42 L6.37 21.38 L6.63 21.28 L6.93 21.09 L12.00 17.57 L17.11 21.12 L17.39 21.29 L17.57 21.36 L17.77 21.41 L18.03 21.43 L18.32 21.39 L18.48 21.35 L18.79 21.17 L18.99 21.01 L19.21 20.71 L19.31 20.46 L19.35 20.25 L19.37 20.06 L19.38 5.03 L19.35 4.66 L19.28 4.34 L19.17 4.04 L19.02 3.76 L18.84 3.50 L18.63 3.27 L18.38 3.07 L18.22 2.96 L17.94 2.82 L17.63 2.71 L17.20 2.63 Z \" fill=\"currentColor\" stroke=\"none\"/>", "Profile-filled": "<path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M22.10 11.80 L22.08 11.31 L22.03 10.81 L21.96 10.32 L21.87 9.84 L21.75 9.35 L21.61 8.88 L21.44 8.41 L21.25 7.95 L21.04 7.50 L20.81 7.06 L20.56 6.64 L20.29 6.22 L19.99 5.83 L19.68 5.44 L19.35 5.07 L19.00 4.72 L18.63 4.38 L18.25 4.07 L17.86 3.77 L17.45 3.49 L17.02 3.24 L16.59 3.00 L16.14 2.79 L15.68 2.59 L15.22 2.43 L14.74 2.28 L14.26 2.16 L13.78 2.06 L13.29 1.98 L12.79 1.93 L12.30 1.90 L11.80 1.90 L11.31 1.92 L10.81 1.97 L10.32 2.04 L9.84 2.13 L9.35 2.25 L8.88 2.39 L8.41 2.56 L7.95 2.75 L7.50 2.96 L7.06 3.19 L6.64 3.44 L6.22 3.71 L5.83 4.01 L5.44 4.32 L5.07 4.65 L4.72 5.00 L4.38 5.37 L4.07 5.75 L3.77 6.14 L3.49 6.55 L3.24 6.98 L3.00 7.41 L2.79 7.86 L2.59 8.32 L2.43 8.78 L2.28 9.26 L2.16 9.74 L2.06 10.22 L1.98 10.71 L1.93 11.21 L1.90 11.70 L1.90 12.20 L1.92 12.69 L1.97 13.19 L2.04 13.68 L2.13 14.16 L2.25 14.65 L2.39 15.12 L2.56 15.59 L2.75 16.05 L2.96 16.50 L3.19 16.94 L3.44 17.36 L3.71 17.78 L4.01 18.17 L4.32 18.56 L4.65 18.93 L5.00 19.28 L5.37 19.62 L5.75 19.93 L6.14 20.23 L6.55 20.51 L6.98 20.76 L7.41 21.00 L7.86 21.21 L8.32 21.41 L8.78 21.57 L9.26 21.72 L9.74 21.84 L10.22 21.94 L10.71 22.02 L11.21 22.07 L11.70 22.10 L12.20 22.10 L12.69 22.08 L13.19 22.03 L13.68 21.96 L14.16 21.87 L14.65 21.75 L15.12 21.61 L15.59 21.44 L16.05 21.25 L16.50 21.04 L16.94 20.81 L17.36 20.56 L17.78 20.29 L18.17 19.99 L18.56 19.68 L18.93 19.35 L19.28 19.00 L19.62 18.63 L19.93 18.25 L20.23 17.86 L20.51 17.45 L20.76 17.02 L21.00 16.59 L21.21 16.14 L21.41 15.68 L21.57 15.22 L21.72 14.74 L21.84 14.26 L21.94 13.78 L22.02 13.29 L22.07 12.79 L22.10 12.30 Z M15.60 9.69 L15.57 10.04 L15.51 10.39 L15.42 10.73 L15.29 11.06 L15.13 11.37 L14.94 11.67 L14.73 11.95 L14.48 12.21 L14.21 12.44 L13.93 12.64 L13.62 12.82 L13.30 12.96 L12.96 13.07 L12.62 13.15 L12.26 13.19 L11.91 13.20 L11.56 13.17 L11.21 13.11 L10.87 13.02 L10.54 12.89 L10.23 12.73 L9.93 12.54 L9.65 12.33 L9.39 12.08 L9.16 11.81 L8.96 11.53 L8.78 11.22 L8.64 10.90 L8.53 10.56 L8.45 10.22 L8.41 9.86 L8.40 9.51 L8.43 9.16 L8.49 8.81 L8.58 8.47 L8.71 8.14 L8.87 7.83 L9.06 7.53 L9.27 7.25 L9.52 6.99 L9.79 6.76 L10.07 6.56 L10.38 6.38 L10.70 6.24 L11.04 6.13 L11.38 6.05 L11.74 6.01 L12.09 6.00 L12.44 6.03 L12.79 6.09 L13.13 6.18 L13.46 6.31 L13.77 6.47 L14.07 6.66 L14.35 6.87 L14.61 7.12 L14.84 7.39 L15.04 7.67 L15.22 7.98 L15.36 8.30 L15.47 8.64 L15.55 8.98 L15.59 9.34 Z M18.28 18.02 L17.97 18.33 L17.65 18.62 L17.32 18.88 L16.97 19.14 L16.55 19.42 L16.18 19.63 L15.80 19.83 L15.41 20.00 L15.01 20.16 L14.61 20.30 L14.20 20.42 L13.78 20.52 L13.36 20.59 L12.85 20.66 L12.43 20.69 L12.00 20.70 L11.57 20.69 L11.15 20.66 L10.64 20.59 L10.22 20.52 L9.80 20.42 L9.39 20.30 L8.99 20.16 L8.59 20.00 L8.20 19.83 L7.75 19.59 L7.38 19.37 L7.03 19.14 L6.68 18.88 L6.35 18.62 L6.03 18.33 L5.72 18.02 L5.97 17.69 L6.23 17.39 L6.57 17.06 L6.87 16.79 L7.19 16.53 L7.59 16.26 L7.95 16.04 L8.38 15.82 L8.84 15.61 L9.24 15.46 L9.64 15.33 L10.13 15.21 L10.56 15.12 L11.06 15.05 L11.56 15.01 L12.00 15.00 L12.44 15.01 L12.94 15.05 L13.44 15.12 L13.87 15.21 L14.36 15.33 L14.76 15.46 L15.16 15.61 L15.62 15.82 L16.05 16.04 L16.41 16.26 L16.81 16.53 L17.13 16.79 L17.43 17.06 L17.77 17.39 L18.03 17.69 Z\" fill=\"currentColor\" stroke=\"none\"/>", "plus-filled": "<path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M22.10 11.90 L22.08 11.41 L22.04 10.91 L21.98 10.42 L21.89 9.93 L21.77 9.45 L21.64 8.97 L21.48 8.50 L21.29 8.04 L21.09 7.59 L20.86 7.15 L20.61 6.72 L20.34 6.31 L20.05 5.90 L19.74 5.52 L19.42 5.14 L19.07 4.79 L18.71 4.45 L18.33 4.13 L17.94 3.83 L17.53 3.55 L17.11 3.29 L16.67 3.05 L16.23 2.83 L15.77 2.63 L15.31 2.46 L14.84 2.31 L14.36 2.18 L13.87 2.08 L13.38 2.00 L12.89 1.94 L12.40 1.91 L11.90 1.90 L11.41 1.92 L10.91 1.96 L10.42 2.02 L9.93 2.11 L9.45 2.23 L8.97 2.36 L8.50 2.52 L8.04 2.71 L7.59 2.91 L7.15 3.14 L6.72 3.39 L6.31 3.66 L5.90 3.95 L5.52 4.26 L5.14 4.58 L4.79 4.93 L4.45 5.29 L4.13 5.67 L3.83 6.06 L3.55 6.47 L3.29 6.89 L3.05 7.33 L2.83 7.77 L2.63 8.23 L2.46 8.69 L2.31 9.16 L2.18 9.64 L2.08 10.13 L2.00 10.62 L1.94 11.11 L1.91 11.60 L1.90 12.10 L1.92 12.59 L1.96 13.09 L2.02 13.58 L2.11 14.07 L2.23 14.55 L2.36 15.03 L2.52 15.50 L2.71 15.96 L2.91 16.41 L3.14 16.85 L3.39 17.28 L3.66 17.69 L3.95 18.10 L4.26 18.48 L4.58 18.86 L4.93 19.21 L5.29 19.55 L5.67 19.87 L6.06 20.17 L6.47 20.45 L6.89 20.71 L7.33 20.95 L7.77 21.17 L8.23 21.37 L8.69 21.54 L9.16 21.69 L9.64 21.82 L10.13 21.92 L10.62 22.00 L11.11 22.06 L11.60 22.09 L12.10 22.10 L12.59 22.08 L13.09 22.04 L13.58 21.98 L14.07 21.89 L14.55 21.77 L15.03 21.64 L15.50 21.48 L15.96 21.29 L16.41 21.09 L16.85 20.86 L17.28 20.61 L17.69 20.34 L18.10 20.05 L18.48 19.74 L18.86 19.42 L19.21 19.07 L19.55 18.71 L19.87 18.33 L20.17 17.94 L20.45 17.53 L20.71 17.11 L20.95 16.67 L21.17 16.23 L21.37 15.77 L21.54 15.31 L21.69 14.84 L21.82 14.36 L21.92 13.87 L22.00 13.38 L22.06 12.89 L22.09 12.40 Z M11.05 17.00 L11.05 12.95 L7.00 12.95 L6.81 12.93 L6.64 12.88 L6.47 12.79 L6.27 12.60 L6.16 12.45 L6.09 12.28 L6.05 12.09 L6.05 11.91 L6.12 11.64 L6.21 11.47 L6.33 11.33 L6.55 11.16 L6.81 11.07 L7.00 11.05 L11.05 11.05 L11.05 7.00 L11.07 6.81 L11.12 6.64 L11.21 6.47 L11.33 6.33 L11.47 6.21 L11.64 6.12 L11.81 6.07 L12.09 6.05 L12.36 6.12 L12.60 6.27 L12.79 6.47 L12.88 6.64 L12.93 6.81 L12.95 7.00 L12.95 11.05 L17.00 11.05 L17.19 11.07 L17.36 11.12 L17.53 11.21 L17.73 11.40 L17.84 11.55 L17.91 11.72 L17.95 11.91 L17.95 12.09 L17.88 12.36 L17.73 12.60 L17.53 12.79 L17.36 12.88 L17.19 12.93 L17.00 12.95 L12.95 12.95 L12.95 17.00 L12.93 17.19 L12.88 17.36 L12.79 17.53 L12.67 17.67 L12.45 17.84 L12.19 17.93 L12.00 17.95 L11.81 17.93 L11.64 17.88 L11.47 17.79 L11.27 17.60 L11.12 17.36 L11.07 17.19 Z\" fill=\"currentColor\" stroke=\"none\"/>", "car": "<path d=\"M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2\" /> <circle cx=\"7\" cy=\"17\" r=\"2\" /> <path d=\"M9 17h6\" /> <circle cx=\"17\" cy=\"17\" r=\"2\" />", "share": "<path d=\"M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8\" /> <polyline points=\"16 6 12 2 8 6\" /> <line x1=\"12\" x2=\"12\" y1=\"2\" y2=\"15\" />", "nav": "<polygon points=\"3 11 22 2 13 21 11 13 3 11\" />", "crown": "<path fill=\"currentColor\" d=\"M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z\" /> <path fill=\"currentColor\" d=\"M5 21h14\" />", "bell": "<path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\" /> <path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\" />", "cal": "<path d=\"M8 2v4\" /> <path d=\"M16 2v4\" /> <rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\" /> <path d=\"M3 10h18\" /> <path d=\"M8 14h.01\" /> <path d=\"M12 14h.01\" /> <path d=\"M16 14h.01\" /> <path d=\"M8 18h.01\" /> <path d=\"M12 18h.01\" /> <path d=\"M16 18h.01\" />", "history": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" /> <path d=\"M3 3v5h5\" /> <path d=\"M12 7v5l4 2\" />"};
+const Icon = ({n, size = 18, sw = 1.9}) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth=${sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML=${{__html:ICONS[n] || ''}}></svg>`;
+function Avatar({id, size = 34, off}){
+  const P = PEOPLE[id];
+  const st = {width:size, height:size, fontSize:Math.round(size * .4), background: off ? '#fff' : P.fl, color:'var(--avatar-text)',
+    boxShadow: off ? 'inset 0 0 0 1.5px #C7C7CC' : undefined};
+  return html`<span className="av" style=${st} title=${P.name} role="img" aria-label=${P.name}>${P.name[0]}</span>`;
+}
+const Faces = ({ids, size = 26}) => html`<div className="faces">${ids.map(i => html`<${Avatar} key=${i} id=${i} size=${size}/>`)}</div>`;
+const PHOTO = {ramiro:['#C58A5C','#5A2E1A'], sihi:['#E0A45E','#7E3A1E'], maria:['#9BB29A','#3E5545'], mesa:['#A9BE8F','#4A6040'], largo:['#DDAA70','#7B4A2A']};
+function Thumb({place, size = 44}){
+  const [a, b] = PHOTO[place] || ['#ccc', '#888'];
+  return html`<span className="thumb" style=${{width:size, height:size, borderRadius:Math.round(size * .24), background:`radial-gradient(circle at 30% 25%, rgba(255,240,210,.55), transparent 45%), linear-gradient(150deg, ${a}, ${b})`, color:'rgba(255,255,255,.75)'}} aria-hidden="true"><${Icon} n="eat" size=${Math.round(size * .42)} sw=${1.8}/></span>`;
+}
+const Home = ({dark, flow}) => html`<div className=${'homebar' + (dark ? ' dark' : '') + (flow ? ' flow' : '')}><i></i></div>`;
+function Tabs({active, go, onPlus}){
+  const map = {'Home':'home', 'Wishlist':'bucket', 'Expenses':'expenses', 'Profile':'profile'};
+  return html`<div className="tabwrap">
+    <nav className="tabbar glass">${Object.keys(map).map(t => html`
+      <button key=${t} className=${'tab' + (t === active ? ' on' : '')} onClick=${() => go(map[t])} aria-current=${t === active ? 'page' : null}>
+        <i><${Icon} n=${t + '-filled'} size=${22}/></i>${t}</button>`)}</nav>
+    <button className="plusbtn" aria-label="Add" aria-haspopup="menu" onClick=${() => openMenu()}><${Icon} n="plus" size=${26} sw=${2.4}/></button></div>`;
+}
+const NavRow = ({onBack, title, right}) => html`<div className="navrow">
+  ${onBack ? html`<button className="circ glass" aria-label="Back" onClick=${onBack}><${Icon} n="back" size=${20} sw=${2.4}/></button>` : html`<span style=${{width:44}}></span>`}
+  <span className="navtitle">${title || ''}</span>${right || html`<span style=${{width:44}}></span>`}</div>`;
+const More = ({onClick}) => html`<button className="circ glass" aria-label="More" onClick=${onClick}><${Icon} n="more" size=${20} sw=${3}/></button>`;
+function Cover({small, closed}){
+  return html`<div className=${'cover' + (small ? ' small' : '')}>
+    <img src="lisbon.jpg" alt="Alfama rooftops in Lisbon at sunset" style=${{position:'absolute', inset:0, width:'100%', height:'100%', objectFit:'cover', objectPosition:'50% 45%'}}/>
+    <span className="chip" style=${{position:'absolute', left:12, top:12, height:30, padding:'0 12px', fontSize:15, fontWeight:600, background:'#000', gap:7}}>${closed ? 'Settled' : html`<i className="live-dot" style=${{width:9, height:9}}></i>Happening now`}</span>
+  </div>`;
+}
+
+/* place details, from Google Maps in the real product */
+function PlaceSheet({k, close, toast, s, castVote}){
+  const P = PLACES[k]; const [page, setPage] = useState(0); const N = 6;
+  const p = s && s.poll && s.poll.options.includes(k) ? s.poll : null;
+  const c = p ? tally(p)[k] : 0; const who = p ? voters(s).filter(x => p.votes[x] === k) : [];
+  const mine = p && p.votes.A === k; const live = p && p.status === 'live';
+  const [a1, b1] = PHOTO[k] || ['#ccc', '#888'];
+  const shots = Array.from({length:N}, (_, i) => `radial-gradient(circle at ${20 + i * 12}% ${30 + (i % 3) * 15}%, rgba(255,240,210,.5), transparent 45%), linear-gradient(${150 + i * 25}deg, ${a1}, ${b1})`);
+  return html`<div className="sheet-wrap" onClick=${close}><div className="sheet" role="dialog" aria-label=${P.name} onClick=${e => e.stopPropagation()}>
+    <div className="grabber"></div>
+    <div className="row between"><button className="circ glass" aria-label="Close" onClick=${close}><${Icon} n="x" size=${20} sw=${2.2}/></button><b className="t17">${P.name}</b><span style=${{width:44}}></span></div>
+    <div style=${{position:'relative'}}>
+      <div className="pcar" onScroll=${e => setPage(Math.round(e.currentTarget.scrollLeft / (e.currentTarget.clientWidth + 10)))}>
+        ${shots.map((bg, i) => html`<div key=${i} style=${{background:bg, color:'rgba(255,255,255,.6)'}} aria-label=${'Photo ' + (i + 1) + ' of ' + N}><${Icon} n=${i % 3 === 0 ? 'eat' : i % 3 === 1 ? 'coffee' : 'landmark'} size=${44} sw=${1.4}/></div>`)}
+      </div>
+      <div className="pdots glassy">${shots.map((_, i) => html`<i key=${i} className=${i === page ? 'on' : ''}></i>`)}</div>
+    </div>
+    ${p && html`<div className="card row" style=${{padding:'12px 12px 12px 16px'}}>
+      ${who.length ? html`<${Faces} ids=${who} size=${26}/>` : null}
+      <span className="grow t14m">${c ? `${c} ${c === 1 ? 'vote' : 'votes'}` : 'No votes yet'}</span>
+      ${live ? (mine ? html`<span className="chip paid" style=${{height:30, fontSize:13}}>✓ Your vote</span>` : html`<button className="btn sm" style=${{height:32}} onClick=${() => { castVote('A', k); close(); }}>Vote</button>`) : null}</div>`}
+    <${Home} flow/></div></div>`;
+}
+
+/* ===== Screens ===== */
+function HomeScreen({s, go, set, toast, reset}){
+  const tr = transfersOf(s); const mine = s.expenseSaved ? tr.filter(t => t.from === 'A' && !s.paid[tkey(t)]) : [];
+  let needs = null;
+  if (s.poll && s.poll.status === 'live' && !s.poll.votes.A) needs = {t:'Vote where to eat', m:`Lisbon trip · ${Object.keys(s.poll.votes).length} of ${voters(s).length} voted`, e:'📊', b:'Vote', go:'poll'};
+  else if (s.dinner && !s.expenseSaved) needs = {t:'Split the dinner bill', m:`Lisbon trip · Dinner at ${PLACES[s.dinner].short}`, e:'🧾', b:'Split', go:'trip'};
+  else if (mine.length) needs = {t:`You owe ${eur(mine.reduce((a, t) => a + t.amount, 0))}`, m:`Lisbon trip · to ${listNames(mine.map(t => PEOPLE[t.to].name))}`, e:'💸', b:'Settle', go:'balances'};
+  const trip = html`<button className="card" style=${{display:'flex', flexDirection:'column', gap:14, padding:12, borderRadius:22}} onClick=${() => go('trip')}>
+      <${Cover} small closed=${s.tripClosed}/>
+      <div className="row between" style=${{padding:'0 4px 4px'}}><div><div style=${{fontSize:20, lineHeight:'25px', fontWeight:600, letterSpacing:'-.45px'}}>Lisbon trip</div><div className="muted" style=${{fontSize:15, fontWeight:600, marginTop:4}}>21–24 Nov 2026${s.tripClosed ? ' · settled' : ''}</div></div><${Faces} ids=${s.crew} size=${24}/></div></button>`;
+  const up = s.plans.map(p => [p.n, p.d, p.rel, p.f, p.fl, p.e]);
+  return html`<div className="screen grouped"><div className="scroll" style=${{gap:12}}>
+    <div className="navrow" style=${{marginTop:4}}><h1>Home</h1>
+      <div className="glass row" style=${{gap:0, borderRadius:24, height:48, padding:'0 4px'}}>
+        <button aria-label="Notifications" style=${{width:48, height:44, display:'grid', placeItems:'center'}} onClick=${() => go('activity')}><${Icon} n="bell" size=${22}/></button>
+        <button aria-label="Calendar" style=${{width:48, height:44, display:'grid', placeItems:'center'}} onClick=${() => set({gsheet:'calendar'})}><${Icon} n="cal" size=${22}/></button></div></div>
+    ${needs && html`<div className="card row" style=${{padding:'14px 16px', gap:12, borderRadius:20}}>
+      <span className="tile" style=${{width:40, height:40, borderRadius:10, background:'#FCEFB4', fontSize:18}} aria-hidden="true">${needs.e}</span>
+      <button className="grow" style=${{textAlign:'left'}} onClick=${() => go(needs.go)}><span style=${{fontSize:17, fontWeight:600, letterSpacing:'-.43px'}}>${needs.t}</span><br/><span className="muted s14">${needs.m}</span></button>
+      <button className="btn sm" style=${{height:32, padding:'0 14px', fontSize:15}} onClick=${() => go(needs.go)}>${needs.b}</button></div>`}
+    ${!s.tripClosed && trip}
+    <h2 style=${{fontSize:20, lineHeight:'25px', fontWeight:600, letterSpacing:'-.45px', margin:'16px 0 0 4px'}}>Coming up</h2>
+    ${up.map(([n, d, rel, f, fl, emo]) => html`
+      <button key=${n} className="card row" style=${{padding:14, gap:14, borderRadius:20, alignItems:'center'}} onClick=${() => toast(n === 'Secret trip' ? 'It’s a secret 🤫 Details are revealed closer to the date' : n + ' · invite friends from the trip page')}>
+        <span className="tile" style=${{width:74, height:74, borderRadius:16, background:fl, fontSize:32}} aria-hidden="true">${emo}</span>
+        <span className="grow" style=${{display:'flex', flexDirection:'column', gap:3}}><span style=${{fontSize:17, fontWeight:600, letterSpacing:'-.43px'}}>${n}</span>
+          <span className="muted" style=${{fontSize:15, fontWeight:500}}>${d} · <b style=${{color:'var(--ink)', fontWeight:600}}>${rel}</b></span>
+          <span style=${{marginTop:4}}><${Faces} ids=${f} size=${22}/></span></span></button>`)}
+    <button className="card row between" style=${{padding:'14px 16px', borderRadius:20}} onClick=${() => set({gsheet:'past'})}>
+      <span className="row" style=${{gap:12}}><span className="tile" style=${{width:32, height:32, borderRadius:8, background:'var(--cloud)', color:'var(--muted)'}}><${Icon} n="history" size=${18}/></span><span style=${{fontSize:17, fontWeight:600, letterSpacing:'-.43px'}}>Past trips & plans</span></span>
+      <span className="muted row" style=${{gap:4, fontSize:17}}>${s.tripClosed ? 3 : 2}<${Icon} n="chev" size=${18} sw=${2.4}/></span></button>
+    ${s.tripClosed && html`<div>${trip}</div>`}
+    <button className="linkbtn" onClick=${reset}>Restart demo</button>
+  </div><${Tabs} active="Home" go=${go} onPlus=${() => toast('Start a trip, plan, poll or expense')}/><${Home}/></div>`;
+}
+
+const CAT = {Bakery:['coffee','var(--butter)'], Museum:['landmark','var(--skyp)'], Food:['eat','var(--rose)'], Stay:['stay','var(--sage)'], Music:['music','var(--lilacp)'], 'Day trip':['go','var(--skyp)']};
+function dinnerRow(s){
+  if (s.expenseSaved) return {t:'20:00', c:'Food', n:'Dinner at ' + PLACES[s.dinner].short, m:`${eur(BILL_TOTAL)} · bill split`};
+  if (s.dinner) return {t:'20:00', c:'Food', n:'Dinner at ' + PLACES[s.dinner].short, m:`${PLACES[s.dinner].dist} · ${s.crew.length} going`, st:'New', bill:true};
+  if (s.poll) return {t:'20:00', c:'Food', n:'Dinner', m:'Poll live', st:'Live'};
+  return {t:'20:00', c:'Food', n:'Dinner', m:'Not decided yet'};
+}
+
+function todayList(s){ return dayItems(s, 'tue'); }
+function dayItems(s, k){
+  const base = k === 'tue' ? [{t:'10:00', n:'Breakfast at 11:11', m:'Bakery'}, {t:'12:00', n:'MAAT', m:'Museum'}, dinnerRow(s)] : DAYS[k].items.map(([t, n, m]) => ({t, n, m}));
+  return [...base, ...(s.extraAct || []).filter(a => (a.day || 'tue') === k)].sort((a, b) => a.t.localeCompare(b.t));
+}
+const DAYINFO = {sat:['21', 'Saturday, 21 November', 'Day 1'], sun:['22', 'Sunday, 22 November', 'Day 2'], mon:['23', 'Monday, 23 November', 'Day 3'], tue:['24', 'Tuesday, 24 November', 'Day 4 · Today']};
+const actEmoji = (s, r) => r.e || (r.n.startsWith('Dinner at ') && s.dinner && r.n.includes(PLACES[s.dinner].short) ? '🦐' : r.n === 'Dinner' ? '🍽️' : (EMOJI[r.n] || '📍'));
+const EMOJI = {'Check-in · Airbnb in Graça':'🏠', 'Fado night':'🎸', 'Sintra day trip':'🏰', 'Dinner at home':'🍝', 'Tile Museum':'🖼️', 'Dinner at KFC':'🍗', 'Breakfast at 11:11':'🥐', 'MAAT':'🏛️'};
+function Trip(p){
+  const {s, go, set, toast, castVote} = p;
+  const today = todayList(s);
+  const list = dayItems(s, s.day);
+  const stops = Object.keys(DAYS).reduce((a, k) => a + dayItems(s, k).length, 0);
+  const renPending = s.crew.includes('R') && s.renMode === 'web' && !s.renJoined;
+  const actions = [['Poll', 'poll', () => set({sheet:'polltype'})], ['Activity', 'activity', () => set({gsheet:'newact'})],
+    ['Expense', 'expense', () => s.dinner ? (s.itemsInit ? go('split') : set({sheet:'bill'})) : toast('Pick a place for dinner first, then log the bill')], ['Invite', 'invite', () => set({sheet:'guest'})]];
+  const P = s.poll; const pvoted = P ? Object.keys(P.votes).length : 0; const needsMe = P && P.status === 'live' && !P.votes.A;
+  const emo = r => actEmoji(s, r);
+  const sec = {fontSize:20, lineHeight:'25px', fontWeight:600, letterSpacing:'-.45px', color:'var(--muted)', margin:'14px 0 -2px 16px'};
+  const [scrolled, setScrolled] = useState(false);
+  return html`<div className="screen grouped" style=${{paddingTop:0}}>
+    <div style=${{position:'absolute', inset:'0 0 auto 0', height:108, zIndex:5, pointerEvents:'none', transition:'opacity .2s', opacity:scrolled ? 1 : 0,
+      background:'rgba(242,242,247,.82)', WebkitBackdropFilter:'blur(20px) saturate(1.6)', backdropFilter:'blur(20px) saturate(1.6)', borderBottom:'.5px solid rgba(0,0,0,.12)'}}></div>
+    <div className="navrow" style=${{position:'absolute', top:54, left:16, right:16, zIndex:6}}>
+      <button className="circ glass" aria-label="Back" onClick=${() => go('home')}><${Icon} n="back" size=${20} sw=${2.4}/></button>
+      <span className="navtitle">Lisbon</span><${More} onClick=${() => toast('Share, calendar export and Edit')}/></div>
+    <div className="scroll" style=${{paddingTop:110}} onScroll=${e => { const v = e.currentTarget.scrollTop > 8; if (v !== scrolled) setScrolled(v); }}>
+    <div style=${{height:196, borderRadius:28, overflow:'hidden', position:'relative', flex:'none'}} aria-hidden="true">
+      <img src="lisbon.jpg" alt="" style=${{width:'100%', height:'100%', objectFit:'cover', objectPosition:'50% 45%', display:'block'}}/></div>
+    <div style=${{margin:'8px 0 4px'}}><h1>Lisbon trip</h1><p className="muted" style=${{fontSize:17, marginTop:4}}>21–24 Nov 2026 · <b style=${{fontWeight:600, color:'#6C6C70'}}>${s.tripClosed ? 'Settled' : 'Happening now'}</b></p></div>
+    <div className="list">
+      <button className="li" style=${{minHeight:56}} onClick=${() => set({sheet:'people'})}><${Icon} n="people" size=${24}/><span className="grow t14m">People</span>
+        <${Faces} ids=${s.crew} size=${28}/>${renPending && html`<span className="chip cloud">${PEOPLE.R.name} invited</span>`}<span className="muted"><${Icon} n="chev" size=${18}/></span></button>
+      <button className="li" style=${{minHeight:56}} onClick=${() => go('balances')}><${Icon} n="expense" size=${24}/><span className="grow t14m">Expenses</span><span className="t15 num" style=${{fontSize:17}}>${eur0(tripTotal(s))}</span><span className="muted"><${Icon} n="chev" size=${18}/></span></button>
+    </div>
+    <div className="actions" style=${{marginTop:6}}>${actions.map(([l, ic, fn]) => html`<button key=${l} className="action" style=${{minHeight:84, borderRadius:20, fontSize:15, fontWeight:500}} onClick=${fn}><${Icon} n=${ic} size=${24}/>${l}</button>`)}</div>
+    <h3 style=${sec}>Activities</h3>
+    <div className="card" style=${{padding:'14px 0 0', borderRadius:22}}>
+      <div className="daychips" style=${{padding:'0 16px'}}>${Object.entries(DAYS).map(([k, d]) => html`<button key=${k} className=${s.day === k ? 'on' : ''} onClick=${() => set({day:k})}
+        style=${{background:s.day === k ? '#E3E3E8' : '#F2F2F7', color:'var(--ink)', fontWeight:s.day === k ? 600 : 400, fontSize:17, height:40, padding:'0 16px', borderRadius:20, boxShadow:'none'}}>${d.chip}</button>`)}</div>
+      <div style=${{display:'flex', flexDirection:'column', gap:12, padding:'16px 16px 16px'}}>${list.map((r, i) => html`<div key=${r.t + r.n} className="row" style=${{gap:14, position:'relative'}}>
+        <span style=${{width:18, flex:'none', display:'grid', placeItems:'center', position:'relative', alignSelf:'stretch'}}>
+          ${i < list.length - 1 && html`<i style=${{position:'absolute', left:8, top:'50%', width:2, height:'calc(100% + 12px)', background:'#E5E5EA'}}></i>`}
+          <i style=${{width:12, height:12, borderRadius:6, background:'#E5E5EA', position:'relative'}}></i></span>
+        <span className="tile" style=${{width:56, height:56, borderRadius:14, background:'#F2F2F7', fontSize:28}} aria-hidden="true">${emo(r)}</span>
+        <span className="grow"><span style=${{fontSize:17, fontWeight:600, letterSpacing:'-.43px'}}>${r.n}</span><br/><span className="muted" style=${{fontSize:15}}>${r.t} · ${r.m}</span></span>
+        ${r.bill ? html`<button className="btn sm" onClick=${() => s.itemsInit ? go('split') : set({sheet:'bill'})}>Split</button>`
+          : r.st === 'Live' ? html`<span className="chip"><i className="live-dot"></i>Live</span>` : null}</div>`)}</div>
+      <button className="row" style=${{width:'100%', padding:'16px', borderTop:'1px solid var(--line)', marginLeft:0}} onClick=${() => go('activities')}>
+        <span className="grow t14m" style=${{textAlign:'left'}}>All activities</span><span className="muted" style=${{fontSize:17}}>4 days · ${stops} stops</span><span className="muted"><${Icon} n="chev" size=${18}/></span></button>
+    </div>
+    ${P && html`<div style=${{margin:'14px 0 -2px 16px'}}><h3 style=${{...sec, margin:0}}>Polls</h3><p className="muted" style=${{fontSize:15}}>${needsMe ? '1 needs your vote' : P.status === 'closed' ? 'All decided' : `${pvoted} of ${voters(s).length} voted`}</p></div>
+      <button className="card row" style=${{padding:'14px 16px', gap:12, borderRadius:22}} onClick=${() => go('poll')}>
+        <span className="tile" style=${{width:48, height:48, borderRadius:12, background:'#F2F2F7', fontSize:24}} aria-hidden="true">🍽️</span>
+        <span className="grow" style=${{textAlign:'left'}}><span style=${{fontSize:17, fontWeight:600, letterSpacing:'-.43px'}}>${P.question}</span><br/>
+          <span className="muted" style=${{fontSize:15}}>${P.status === 'closed' ? `${PLACES[P.winner].short} won ${P.tallyText}` : 'Closes when everyone votes'}</span></span>
+        ${needsMe ? html`<span className="btn sm" style=${{height:34}}>Vote</span>` : html`<span className="muted"><${Icon} n="chev" size=${18}/></span>`}</button>`}
+  </div><${Tabs} active="Home" go=${go} onPlus=${() => set({sheet:'plus'})}/><${Home}/>
+  <${Presence} show=${!!s.sheet}>${s.sheet && html`<${TripSheets} ...${p}/>`}<//><${Presence} show=${!!s.placeSheet}>${s.placeSheet && html`<${PlaceSheet} k=${s.placeSheet} s=${s} castVote=${castVote} toast=${toast} close=${() => set({placeSheet:null})}/>`}<//></div>`;
+}
+
+function TripSheets(p){
+  const {s} = p;
+  if (s.sheet === 'guest') return html`<${GuestSheet} ...${p}/>`;
+  if (s.sheet === 'people') return html`<${PeopleSheet} ...${p}/>`;
+  if (s.sheet === 'polltype') return html`<${PollTypeSheet} ...${p}/>`;
+  if (s.sheet === 'bill') return html`<${BillSheet} ...${p}/>`;
+  if (s.sheet === 'plus') return html`<${PlusSheet} ...${p}/>`;
+  return null;
+}
+const SheetWrap = ({close, label, children}) => html`<div className="sheet-wrap" onClick=${close}><div className="sheet" role="dialog" aria-label=${label} onClick=${e => e.stopPropagation()}>${children}</div></div>`;
+
+function PlusSheet({s, set, toast}){
+  const close = () => set({sheet:null});
+  return html`<${SheetWrap} close=${close} label="Add to the trip"><div className="grabber"></div><h2>Add to Lisbon trip</h2>
+    <div className="list">${[['Poll', 'poll', 'lemon', 'polltype'], ['Activity', 'activity', 'sky', null], ['Expense', 'expense', 'lilac', s.dinner ? 'bill' : null], ['Invite someone', 'invite', 'peach', 'guest']].map(([l, ic, fl, to]) => html`
+      <button key=${l} className="li" onClick=${() => to ? set({sheet:to}) : toast(l === 'Expense' ? 'Pick a place for dinner first' : 'Not part of this demo')}>
+        <span className=${'thumb ' + fl} style=${{width:38, height:38}}><${Icon} n=${ic} size=${19}/></span><span className="grow t15">${l}</span><${Icon} n="chev" size=${16}/></button>`)}</div>
+    <${Home} flow/><//>`;
+}
+
+function PeopleSheet({s, set}){
+  const close = () => set({sheet:null});
+  const role = {A:'You', C:'Organizer', Y:'Whole trip', N:'Whole trip', R:s.renMode === 'web' && !s.renJoined ? 'Invited · tonight’s dinner' : 'Guest · tonight’s dinner'};
+  return html`<${SheetWrap} close=${close} label="People"><div className="grabber"></div>
+    <div className="row between"><h2>People · ${s.crew.length}</h2><button className="x muted" aria-label="Close" onClick=${close}>✕</button></div>
+    <div className="list">${s.crew.map(c => html`<div key=${c} className="li"><${Avatar} id=${c} size=${36} off=${c === 'R' && s.renMode === 'web' && !s.renJoined}/><span className="grow t15">${nmA(c)}</span><span className="muted s13">${role[c]}</span></div>`)}</div>
+    ${!s.crew.includes('R') && html`<button className="btn" onClick=${() => set({sheet:'guest'})}>Add a guest</button>`}
+    <${Home} flow/><//>`;
+}
+
+function GuestSheet({s, set, toast}){
+  const added = s.crew.includes('R'); const web = s.renMode === 'web';
+  const [name, setName] = useState(PEOPLE.R.name); const [scope, setScope] = useState('plans'); const [picks, setPicks] = useState({dinner:true, maat:false});
+  const close = () => set({sheet:null});
+  const plans = [['dinner', 'Dinner', '24 Nov · 20:00', 'eat', 'var(--rose)', false], ['maat', 'MAAT', '24 Nov · 12:00', 'landmark', 'var(--skyp)', false],
+    ['bk', 'Breakfast at 11:11', '24 Nov · 10:00', 'coffee', 'var(--butter)', true], ['kfc', 'Dinner at KFC', '23 Nov · 20:00', 'eat', 'var(--lilacp)', true]];
+  const nmv = name.trim(); const anyPick = scope === 'trip' || picks.dinner || picks.maat; const canAdd = !!nmv && anyPick;
+  const add = () => { if (added) return close(); if (!canAdd) return;
+    PEOPLE.R.name = nmv;
+    const what = scope === 'trip' ? 'for the whole trip' : 'for ' + listNames([picks.maat && 'MAAT', picks.dinner && 'Dinner'].filter(Boolean)) + ', 24 Nov';
+    set(prev => ({...addRenPatch(prev, scope === 'trip' || picks.dinner), renScope:scope, sheet:null,
+      toast:{msg:`${nmv} added ${what}${web ? ' · invite link sent' : ''}`, id:Date.now()}})); };
+  return html`<${SheetWrap} close=${close} label="Add a guest"><div className="grabber"></div>
+    <div className="row between"><button className="btn sm secondary" onClick=${close}>Cancel</button><b className="t17">Add a guest</b><span style=${{width:76}}></span></div>
+    ${added ? html`<div className="card row"><${Avatar} id="R" size=${40}/><span className="grow"><span className="t15">${PEOPLE.R.name}</span><br/><span className="muted s14">${web && !s.renJoined ? 'Invited · hasn’t opened the link yet' : s.renScope === 'trip' ? 'Joined for the whole trip' : 'Joined for tonight’s dinner'}</span></span><span className="chip paid">✓ Added</span></div>`
+      : html`
+      <div className="stack"><label className="label" htmlFor="gname">Name</label><input id="gname" className="field" value=${name} placeholder="Name" onInput=${e => setName(e.target.value)}/></div>
+      <div className="stack"><p className="label">Joining for</p>
+        <div className="seg">${[['trip', 'Whole trip'], ['plans', 'Some plans']].map(([k, l]) => html`<button key=${k} className=${scope === k ? 'on' : ''} onClick=${() => setScope(k)}>${l}</button>`)}</div></div>
+      ${scope === 'trip' ? html`<div className="card row"><span className="tile" style=${{width:40, height:40, background:'var(--sage)'}}><${Icon} n="check" size=${20}/></span>
+          <span className="grow"><span className="t15">All trip activities included</span><br/><span className="muted s14">21–24 Nov 2026 · shares every trip cost</span></span></div>`
+        : html`<div className="list">${plans.map(([k, n, d, ic, fl, past]) => { const on = !past && picks[k];
+          return html`<button key=${k} className="li" disabled=${past} aria-pressed=${on} onClick=${() => !past && setPicks({...picks, [k]:!picks[k]})}>
+            <span className="tile" style=${{width:40, height:40, background:fl, opacity:past ? .5 : 1}}><${Icon} n=${ic} size=${19}/></span>
+            <span className="grow" style=${{opacity:past ? .5 : 1}}><span className="t15">${n}</span><br/><span className="muted s14">${d}</span></span>
+            ${past ? html`<span className="chip cloud">Past event</span>` : html`<span className=${'selc' + (on ? ' on' : '')}>${on ? html`<${Icon} n="check" size=${15} sw=${2.6}/>` : ''}</span>`}</button>`; })}</div>
+        <p className="muted s13" style=${{padding:'0 16px', color:anyPick ? undefined : 'var(--owe)'}}>${anyPick ? `${nmv || 'They'} only shares the costs of the plans they join.` : 'Pick at least one plan.'}</p>`}
+      <p className="label">Invite to the app</p>
+      <button className="card row" onClick=${() => toast(`The link is ready once ${nmv || 'your guest'} is added`)}><span className="tile" style=${{width:40, height:40, background:'var(--sage)'}}><${Icon} n="link" size=${19}/></span>
+        <span className="grow"><span className="t15">Send invite link</span><br/><span className="muted s14">${nmv || 'They'} can vote and see the bill</span></span><span className="muted"><${Icon} n="chev" size=${16}/></span></button>`}
+    <button className="btn" disabled=${!added && !canAdd} onClick=${add}>${added ? 'Done' : `Add ${nmv || 'guest'}`}</button>
+    <${Home} flow/><//>`;
+}
+
+function PollTypeSheet({s, set, toast}){
+  const close = () => set({sheet:null});
+  const types = [['Where to eat', 'Restaurants, cafés, bars', 'eat'], ['Where to stay', 'Hotels, Airbnbs', 'stay'], ['What to do', 'Museums, sights, activities', 'todo'],
+    ['Which dates work', 'Find days that suit everyone', 'dates'], ['What time', 'Meet-up or dinner time', 'time'], ['Where to go', 'Pick the next trip', 'go'], ['Custom', 'Ask anything', 'custom']];
+  return html`<${SheetWrap} close=${close} label="New poll">
+    <div className="row between" style=${{marginTop:6}}><button className="btn sm secondary" onClick=${close}>Cancel</button><b className="s16">New poll</b><span style=${{width:72}}></span></div>
+    <p className="label">Poll type</p>
+    <div className="list">${types.map(([t, d, ic], i) => html`<button key=${t} className="li" onClick=${() => i === 0 ? set({sheet:null, screen:'newpoll'}) : toast('Only “Where to eat” is in this demo')}>
+      <span className=${'thumb ' + (i === 0 ? 'lemon' : 'cloudbg')} style=${{width:38, height:38}}><${Icon} n=${ic} size=${19}/></span>
+      <span className="grow"><span className="t15">${t}</span><br/><span className="muted s12">${d}</span></span><${Icon} n="chev" size=${16}/></button>`)}</div>
+    <${Home} flow/><//>`;
+}
+
+function BillSheet({s, set, setS}){
+  const close = () => set({sheet:null});
+  return html`<${SheetWrap} close=${close} label="Add the dinner bill"><div className="grabber"></div>
+    <h2>Dinner at ${placeName(s)}</h2><p className="muted s14">Paid by you. Scan the receipt to split it by item, or enter the total.</p>
+    <button className="btn" onClick=${() => set({sheet:null, screen:'scan'})}><${Icon} n="camera"/>Scan the receipt</button>
+    <button className="btn secondary" onClick=${() => setS(prev => startBill(prev, 'manual'))}>Enter the amount</button>
+    <${Home} flow/><//>`;
+}
+
+function NewPoll({s, set, setS, go, toast, castVote}){
+  const d = s.draft;
+  const [adding, setAdding] = useState(false); const [q, setQ] = useState(''); const [fetching, setFetching] = useState(false);
+  const upd = patch => set(prev => ({draft:{...prev.draft, ...patch}}));
+  const addOpt = k => { set(prev => prev.draft.options.includes(k) ? {} : {draft:{...prev.draft, options:[...prev.draft.options, k]}}); setQ(''); setAdding(false); };
+  const isLink = v => /maps|goo\.gl|https?:\/\//i.test(v);
+  const onInput = v => { setQ(v); if (isLink(v)){ setFetching(true); setTimeout(() => { setFetching(false); addOpt('mesa'); }, 1300); } };
+  const left = Object.keys(PLACES).filter(k => !d.options.includes(k));
+  const matches = q && !isLink(q) ? left.filter(k => (PLACES[k].name + ' ' + PLACES[k].kind).toLowerCase().includes(q.toLowerCase())) : left.filter(k => PLACES[k].savedBy);
+  const closesLabel = {all:'When all have voted', '30':'In 30 min', '1930':'At 19:30'};
+  const nextCloses = {all:'30', '30':'1930', '1930':'all'};
+  const n = voters(s).length;
+  return html`<div className="screen grouped"><div className="scroll">
+    <${NavRow} onBack=${() => go('trip')} title="Where to eat"/>
+    <div className="stack"><label className="label" htmlFor="q">Question</label><input id="q" className="field" value=${d.question} onInput=${e => upd({question:e.target.value})}/></div>
+    <p className="label">Options · ${d.options.length}</p>
+    <div className="list">
+      ${d.options.map(o => html`<div key=${o} className="li">
+        <button className="row grow" style=${{gap:12}} onClick=${() => set({placeSheet:o})} aria-label=${'Details for ' + PLACES[o].name}><${Thumb} place=${o}/>
+          <span className="grow"><span className="t15">${PLACES[o].name}</span><br/><span className="muted s12">${pmeta(o)}</span></span></button>
+        ${d.options.length > 2 && html`<button className="x muted" aria-label=${'Remove ' + PLACES[o].name} onClick=${() => upd({options:d.options.filter(x => x !== o)})}>✕</button>`}</div>`)}
+      ${fetching && html`<div className="li"><div className="shimmer" style=${{width:44, height:44}}></div><div className="grow stack"><div className="shimmer" style=${{height:13, width:'60%'}}></div><div className="shimmer" style=${{height:10, width:'85%'}}></div></div></div>`}
+      ${!adding ? html`<button className="li" onClick=${() => setAdding(true)}><span style=${{width:44, display:'grid', placeItems:'center'}}><${Icon} n="plus" size=${20}/></span><span className="t15">Add option</span></button>`
+        : html`<div className="li" style=${{flexDirection:'column', alignItems:'stretch', gap:8}}>
+          <div className="search"><${Icon} n=${isLink(q) ? 'link' : 'search'}/><input autoFocus aria-label="Search a place or paste a Google Maps link" placeholder="Search or paste a Google Maps link" value=${q} onInput=${e => onInput(e.target.value)}/></div>
+          ${!q && html`<button className="linkish" style=${{alignSelf:'flex-start'}} onClick=${() => onInput('https://maps.app.goo.gl/mesa-verde')}>Try pasting a Google Maps link</button>`}
+          ${matches.map(k => html`<button key=${k} className="row" style=${{gap:10, padding:'4px 0'}} onClick=${() => addOpt(k)}><${Thumb} place=${k} size=${34}/>
+            <span className="grow"><span className="t14m" style=${{fontWeight:600}}>${PLACES[k].name}</span><br/><span className="muted s12">${PLACES[k].savedBy ? 'Wishlist · saved by ' + PLACES[k].savedBy.replace(/./, c => PEOPLE[c].name) : pmeta(k)}</span></span><b>+</b></button>`)}
+          ${q && !isLink(q) && !matches.length && html`<p className="muted s13">No places nearby match “${q}”</p>`}</div>`}
+    </div>
+    <div className="list">
+      <button className="li between" onClick=${() => upd({closes:nextCloses[d.closes]})}><span className="t15">Poll closes</span><span className="muted s14">${closesLabel[d.closes]} ⌄</span></button>
+      <div className="li between"><span className="t15">Add winner to</span><span className="muted s14">Dinner, 24 Nov</span></div>
+      <div className="li between"><span className="t15">Notify everyone (${n})</span>
+        <button className=${'switch' + (d.notify ? ' on' : '')} role="switch" aria-checked=${d.notify} aria-label="Notify everyone" onClick=${() => upd({notify:!d.notify})}><i></i></button></div>
+    </div>
+    <button className="btn" onClick=${() => setS(prev => ({...sendPoll(prev), toast:{msg:prev.draft.notify ? `Poll sent · ${voters(prev).length - 1} friends notified` : 'Poll created', id:Date.now()}}))}>Create poll</button>
+  </div><${Home}/><${Presence} show=${!!s.placeSheet}>${s.placeSheet && html`<${PlaceSheet} k=${s.placeSheet} s=${s} castVote=${castVote} toast=${toast} close=${() => set({placeSheet:null})}/>`}<//></div>`;
+}
+
+function PollScreen({s, set, setS, go, toast, castVote}){
+  const p = s.poll; if (!p) return null;
+  const counts = tally(p); const vs = voters(s); const total = vs.length; const voted = Object.keys(p.votes).length;
+  const max = Math.max(0, ...Object.values(counts)); const single = Object.values(counts).filter(v => v === max).length === 1;
+  const closed = p.status === 'closed'; const live = p.status === 'live';
+  const waiting = vs.filter(c => c !== 'A' && !p.votes[c]);
+  const [, tick] = useState(0);
+  useEffect(() => { const t = setTimeout(() => tick(x => x + 1), 3500); return () => clearTimeout(t); }, [s.lastVote]);
+  const recent = s.lastVote && s.lastVote.pid !== 'A' && Date.now() - s.lastVote.at < 3400 ? s.lastVote : null;
+  const nudge = () => setS(prev => { const now = Date.now(), voteAt = {...prev.poll.voteAt};
+    voters(prev).filter(c => c !== 'A' && !prev.poll.votes[c]).forEach((c, i) => voteAt[c] = now + 1000 + i * 1100);
+    return {...prev, poll:{...prev.poll, voteAt, nudged:true}, toast:{msg:'Nudged ' + listNames(waiting.map(w => PEOPLE[w].name)), id:now}}; });
+  return html`<div className="screen grouped"><div className="scroll">
+    <${NavRow} onBack=${() => go('trip')} title="🍽️ Where to eat" right=${html`<${More} onClick=${() => toast('Edit, share or close the poll')}/>`}/>
+    <h1 style=${{marginTop:12}}>${p.question}</h1>
+    <div className="row" style=${{gap:8}}><${Faces} ids=${vs.filter(x => p.votes[x])} size=${24}/><span className="muted s15 grow" style=${{fontSize:15}}>${voted} of ${total} voted</span>
+      ${closed ? html`<span className="chip cloud" style=${{height:30, padding:'0 12px', fontSize:15}}>Closed</span>` : html`<span className="chip" style=${{height:30, padding:'0 12px', fontSize:15, fontWeight:600, background:'#000'}}><i className="live-dot" style=${{width:9, height:9}}></i>Live</span>`}</div>
+    ${closed && html`<div className="fl inkcard" style=${{padding:'13px 16px'}}><span className="t15">${PLACES[p.winner].name} won ${p.tallyText} · added to Dinner, 24 Nov</span></div>`}
+    ${p.options.map(o => {
+      const c = counts[o], lead = live && c === max && c > 0 && single, win = closed && p.winner === o, mine = p.votes.A === o;
+      const who = vs.filter(x => p.votes[x] === o); const popped = recent && p.votes[recent.pid] === o;
+      return html`<div key=${o + (popped ? s.lastVote.at : '')} role="button" tabIndex="0" aria-disabled=${!live} aria-pressed=${mine}
+        className=${'opt' + (lead || win ? ' lead' : '') + (popped ? ' pop' : '')}
+        onClick=${() => live && castVote('A', o)} onKeyDown=${e => (e.key === 'Enter' || e.key === ' ') && live && castVote('A', o)}>
+        <div className="row"><button aria-label=${'Details for ' + PLACES[o].name} onClick=${e => { e.stopPropagation(); set({placeSheet:o}); }} style=${{borderRadius:12}}><${Thumb} place=${o} size=${42}/></button>
+          <div className="grow"><div className="row" style=${{gap:6, fontSize:17, letterSpacing:'-.43px', fontWeight:500}}>${lead || win ? html`<${Icon} n="crown" size=${19}/>` : null}${PLACES[o].name}</div><div className="muted s14">${pmeta(o)}</div></div>
+          <span className=${'vote' + (mine ? ' on' : '')} aria-hidden="true">${mine ? '✓' : ''}</span></div>
+        <div className="bar"><i style=${{width:(c / total * 100) + '%'}}></i></div>
+        <div className="row" style=${{gap:8, minHeight:24}}>${who.length ? html`<${Faces} ids=${who} size=${22}/>` : null}
+          <span className="muted s14 grow">${c ? `${c} ${c === 1 ? 'vote' : 'votes'}` : 'No votes yet'}</span>
+          <button className="linkish" style=${{fontWeight:500}} onClick=${e => { e.stopPropagation(); toast('Opens ' + PLACES[o].name + ' in Google Maps'); }}>Google Maps <${Icon} n="out" size=${14}/></button></div>
+      </div>`; })}
+    ${live && html`<button className="card row" style=${{padding:'14px 16px'}} onClick=${() => toast('Anyone can add an option while voting is open')}><${Icon} n="plus" size=${20}/><span className="t14m">Add option</span></button>`}
+    ${closed && html`<button className="btn" onClick=${() => go('trip')}>See tonight’s plan</button>`}
+  </div><${Tabs} active="Home" go=${go} onPlus=${() => toast('Add an option, activity or expense')}/><${Home}/>
+  <${Presence} show=${!!s.placeSheet}>${s.placeSheet && html`<${PlaceSheet} k=${s.placeSheet} s=${s} castVote=${castVote} toast=${toast} close=${() => set({placeSheet:null})}/>`}<//>
+  ${p.status === 'tie' && html`<${SheetWrap} close=${() => {}} label="Break the tie"><div className="grabber"></div><h2>It’s a tie</h2>
+    <p className="muted s14">You made the poll, so you pick between the tied places.</p>
+    ${p.tied.map(o => html`<button key=${o} className="card row" onClick=${() => setS(prev => finalize(prev, o))}><${Thumb} place=${o}/><span className="grow t15">${PLACES[o].name}</span><${Icon} n="chev" size=${16}/></button>`)}
+    <${Home} flow/><//>`}
+  </div>`;
+}
+
+function Scan({s, setS, go}){
+  const [busy, setBusy] = useState(false);
+  const shoot = () => { setBusy(true); setTimeout(() => setS(prev => ({...startBill(prev, 'scan'), toast:{msg:'Receipt read · total matches €168.00', id:Date.now()}})), 1500); };
+  return html`<div className="camera">
+    <div className="row between" style=${{width:'100%', padding:'6px 20px'}}><button className="x" style=${{color:'#fff'}} aria-label="Close" onClick=${() => go('trip')}>✕</button>
+      <b className="s16">Scan the receipt</b><span style=${{width:28}}></span></div>
+    <div style=${{flex:1, display:'grid', placeItems:'center'}}><div style=${{position:'relative'}}>
+      <div className="receipt" aria-hidden="true"><b style=${{textAlign:'center', fontSize:13}}>CERVEJARIA RAMIRO</b><span style=${{textAlign:'center'}}>Mesa 12 · 24/11 · 22:31</span><span>--------------------------</span>
+        ${RECEIPT.map(([n, a]) => html`<div key=${n} className="ln"><span>${n}</span><span>${a.toFixed(2)}</span></div>`)}
+        <span>--------------------------</span><div className="ln"><b>TOTAL EUR</b><b>168.00</b></div></div>
+      <div className="frame"></div>${busy && html`<div className="scanline"></div>`}</div></div>
+    <p className="s14" style=${{opacity:.8, marginBottom:18}}>${busy ? 'Reading the receipt…' : 'Fit the whole receipt in the frame'}</p>
+    <button className="shutter" aria-label="Take photo" disabled=${busy} onClick=${shoot}><i></i></button>
+    <button className="s14" style=${{color:'#fff', opacity:.8, margin:'18px 0 8px', textDecoration:'underline'}} onClick=${() => setS(prev => startBill(prev, 'manual'))}>Enter the amount instead</button>
+    <${Home} dark flow/></div>`;
+}
+
+function ReceiptRow({s, open, go}){
+  if (s.billSource !== 'scan') return html`<button className="card row" style=${{padding:'14px 16px'}} onClick=${() => go('scan')}><${Icon} n="camera" size=${18}/><span className="grow t14m" style=${{fontWeight:500}}>Attach the receipt</span><span className="muted"><${Icon} n="chev" size=${18}/></span></button>`;
+  return html`<button className="card row" style=${{padding:'14px 16px', gap:10}} onClick=${open} aria-label="Receipt attached. View the photo">
+    <span style=${{fontSize:16}} aria-hidden="true">🧾</span><span className="grow t14m" style=${{fontWeight:500}}>Receipt attached</span><span className="muted"><${Icon} n="chev" size=${18}/></span></button>`;
+}
+function ReceiptSheet({close, go}){
+  return html`<${SheetWrap} close=${close} label="Receipt photo"><div className="grabber"></div>
+    <div className="row between"><h2>Receipt</h2><button className="x muted" aria-label="Close" onClick=${close}>✕</button></div>
+    <div style=${{display:'grid', placeItems:'center', padding:'14px 0 6px', background:'#2A2927', borderRadius:19}}>
+      <div className="receipt" style=${{transform:'rotate(-1deg)', boxShadow:'0 12px 30px rgba(0,0,0,.4)'}}><b style=${{textAlign:'center', fontSize:13}}>CERVEJARIA RAMIRO</b><span style=${{textAlign:'center'}}>Mesa 12 · 24/11 · 22:31</span><span>--------------------------</span>
+        ${RECEIPT.map(([n, a]) => html`<div key=${n} className="ln"><span>${n}</span><span>${a.toFixed(2)}</span></div>`)}
+        <span>--------------------------</span><div className="ln"><b>TOTAL EUR</b><b>168.00</b></div></div><div style=${{height:14}}></div></div>
+    <p className="muted s13 center">Photo taken by Ari at 22:40 · everyone at the table can see it</p>
+    <button className="btn secondary" onClick=${() => go('scan')}><${Icon} n="camera" size=${18}/>Retake photo</button>
+    <${Home} flow/><//>`;
+}
+function Split({s, set, go}){
+  const [viewR, setViewR] = useState(false);
+  const per = shares({items:s.items, split:s.split, who:s.table, amount:BILL_TOTAL});
+  const toggle = (list, p, crew, min = 1) => list.includes(p) ? (list.length > min ? list.filter(x => x !== p) : list) : crew.filter(c => list.includes(c) || c === p);
+  const toggleItem = (id, p) => set(prev => ({items:prev.items.map(it => it.id !== id ? it : {...it, who:toggle(it.who, p, prev.table)})}));
+  const toggleTable = p => set(prev => { const table = toggle(prev.table, p, prev.crew); return {table, items:prev.items.map(it => ({...it, who:it.who.filter(w => table.includes(w)).length ? it.who.filter(w => table.includes(w)) : [...table]}))}; });
+  const save = () => set({expenseSaved:true, screen:'balances', balTab:'balances', toast:{msg:'Bill saved · everyone’s balance updated', id:Date.now()}});
+  const ORDER = ['A', 'C', 'N', 'R', 'Y']; const ord = l => [...l].sort((x, y) => ORDER.indexOf(x) - ORDER.indexOf(y));
+  const Faces2 = ({who, pool, onT}) => html`<div className="row" style=${{gap:4, flexWrap:'wrap'}}>${ord(pool).map(c => { const on = who.includes(c);
+    return html`<button key=${c} className=${'toggle-face' + (on ? '' : ' out')} aria-pressed=${on} aria-label=${PEOPLE[c].name + (on ? ' included' : ' not included')} onClick=${() => onT(c)}>
+      <${Avatar} id=${c} size=${38} off=${!on}/>${c === 'A' ? 'You' : PEOPLE[c].name}</button>`; })}</div>`;
+  return html`<div className="screen grouped"><div className="scroll">
+    <div className="navrow"><button className="circ glass" aria-label="Close" onClick=${() => go('trip')}><${Icon} n="x" size=${20} sw=${2.2}/></button><span className="navtitle">Split the bill</span><${More} onClick=${() => {}}/></div>
+    <div className="stack center" style=${{alignItems:'center', gap:4, padding:'14px 0 6px'}}>
+      <div className="amount num" style=${{fontSize:36, lineHeight:'42px'}}>${eur(BILL_TOTAL)}</div><div className="t16">Dinner at ${placeName(s)}</div>
+      <p className="muted s14" style=${{fontWeight:500}}>Paid by Ari · today 22:40</p></div>
+    <${ReceiptRow} s=${s} go=${go} open=${() => setViewR(true)}/>
+    <div className="seg">${[['equal', 'Equally'], ['item', 'By item']].map(([k, l]) => html`<button key=${k} className=${s.split === k ? 'on' : ''} onClick=${() => set({split:k})}>${l}</button>`)}</div>
+    <p className="label" style=${{marginTop:6}}>At the table · ${s.table.length}</p>
+    <div className="card stack" style=${{gap:10, padding:'14px 16px'}}>
+      <div className="row" style=${{gap:2, alignItems:'flex-start'}}><${Faces2} who=${s.table} pool=${s.crew} onT=${toggleTable}/>
+        ${!s.crew.includes('R') && html`<button className="toggle-face" aria-label="Add a guest to this bill" onClick=${() => set(prev => ({...addRenPatch(prev),
+          toast:{msg: prev.renMode === 'web' ? 'Ren added · invite link sent on WhatsApp' : 'Ren added for tonight’s dinner', id:Date.now()}}))}>
+          <span className="av" style=${{width:32, height:32, boxShadow:'inset 0 0 0 1.5px var(--soft)', borderStyle:'dashed'}}><${Icon} n="plus" size=${16}/></span>Add Ren</button>`}</div>
+      ${s.split === 'equal' && html`<p className="muted s12">${s.table.length} people · ${eur(BILL_TOTAL / s.table.length)} each</p>`}</div>
+    ${s.split === 'item' && html`<p className="label" style=${{marginTop:2}}>Items · ${s.items.length}</p>
+      <div className="list">${s.items.map(it => { const who = it.who.filter(w => s.table.includes(w)); const out = s.table.filter(c => !who.includes(c));
+        return html`<div key=${it.id} className="item"><div className="row between"><span className="t14m" style=${{fontWeight:500}}>${it.name}</span><span className="t14m num" style=${{fontWeight:500}}>${eur(it.amount)}</span></div>
+          <p className="muted s14">${who.length === s.table.length ? 'Everyone' : ord(who).map(w => nm(w)).join(', ')} · ${eur(it.amount / who.length)} each</p>
+          <div className="sharebar" aria-hidden="true">${ord(who).map(w => html`<i key=${w} style=${{background:PEOPLE[w].fl}}></i>`)}</div>
+          <${Faces2} who=${who} pool=${s.table} onT=${c => toggleItem(it.id, c)}/></div>`; })}</div>
+`}
+    <div className="sticky"><div className="paychips">${ord(s.table).map(c => html`<span key=${c} style=${{background:PEOPLE[c].tint}}><${Avatar} id=${c} size=${24}/>${nm(c)} <b style=${{fontWeight:600}}>${eur(per[c] || 0)}</b></span>`)}</div>
+      <button className="btn" onClick=${save}>Save the bill</button></div>
+  </div><${Home}/><${Presence} show=${viewR}>${viewR && html`<${ReceiptSheet} close=${() => setViewR(false)} go=${go}/>`}<//></div>`;
+}
+
+function Balances({s, set, go, toast}){
+  const tr = transfersOf(s); const n = nets(s);
+  const settled = p => tr.filter(t => t.from === p || t.to === p).every(t => s.paid[tkey(t)]);
+  const spend = {}; expenses(s).forEach(e => spend[e.cat] = (spend[e.cat] || 0) + e.amount);
+  const maxSpend = Math.max(...Object.values(spend));
+  return html`<div className="screen grouped"><div className="scroll">
+    <${NavRow} onBack=${() => go('trip')} title="Lisbon" right=${html`<${More} onClick=${() => toast('Export, currencies and settings')}/>`}/>
+    <div className="row" style=${{gap:10}}>
+      <div className="card" style=${{padding:'14px 16px'}}><span className="muted s13">My expenses</span><br/><span className="r num" style=${{fontSize:22, lineHeight:'28px'}}>${eur(myShare(s))}</span></div>
+      <div className="card" style=${{padding:'14px 16px'}}><span className="muted s13">Total expenses</span><br/><span className="r num" style=${{fontSize:22, lineHeight:'28px'}}>${eur(tripTotal(s))}</span></div></div>
+    <div className="seg">${[['balances', 'Balances'], ['expenses', 'Expenses'], ['spending', 'Spending']].map(([k, l]) => html`<button key=${k} className=${s.balTab === k ? 'on' : ''} onClick=${() => set({balTab:k})}>${l}</button>`)}</div>
+    ${s.balTab === 'balances' && html`
+      <p className="label">Balances</p>
+      <div className="list">${s.crew.map(c => { const v = r2(n[c] || 0); const done = settled(c) && Object.keys(s.paid).length > 0;
+        return html`<div key=${c} className=${'li' + (c === 'A' ? ' hl' : '')}><${Avatar} id=${c} size=${34}/><span className="grow t15">${nmA(c)}</span>
+          ${done || Math.abs(v) < .01 ? html`<span className="chip paid">✓ Settled</span>`
+            : html`<span style=${{textAlign:'right'}}><span className="s12" style=${{color:v < 0 ? 'var(--owe)' : 'var(--paid)', fontWeight:700}}>${v < 0 ? 'owes' : 'gets back'}</span><br/><b className="num">${eur(v)}</b></span>`}</div>`; })}</div>
+      <div className="row between" style=${{marginTop:4}}><p className="label">Who pays whom</p>
+        <button className="linkish" onClick=${() => toast(`Smart settle: ${naiveCount(s)} payments reduced to ${tr.length}`)}><${Icon} n="info" size=${14}/>Smart settle</button></div>
+      <div className="list">${tr.map(t => { const done = s.paid[tkey(t)]; const me = t.from === 'A';
+        return html`<div key=${tkey(t)} className=${'li' + (me && !done ? ' hl' : '')}><${Avatar} id=${t.from} size=${30}/>
+          <span className="grow"><span className="t14m" style=${{fontWeight:600}}>${PEOPLE[t.from].name} → ${PEOPLE[t.to].name}</span><br/><span className="muted s12 num">${eur(t.amount)}${done ? ' · ' + (s.methods[tkey(t)] || METHOD_OF[t.from] || 'MB Way') : ''}</span></span>
+          ${done ? html`<span className="chip paid">✓ Paid</span>` : me ? html`<button className="btn sm" onClick=${() => set({settleKey:tkey(t)})}>Settle</button>`
+            : html`<button className="btn sm secondary" onClick=${() => toast(`Reminder sent to ${PEOPLE[t.from].name}`)}>Remind</button>`}</div>`; })}</div>
+      <p className="muted s13" style=${{padding:'0 16px'}}>${!s.expenseSaved ? 'Dinner isn’t logged yet.' : !s.crew.includes('R') ? 'Dinner is included.' : s.renScope === 'trip' ? `Dinner is included. ${PEOPLE.R.name} shares the whole trip.` : `Dinner is included. ${PEOPLE.R.name} only shares the dinner.`}</p>`}
+    ${s.balTab === 'expenses' && html`<div className="list">${[...expenses(s)].reverse().map(e => html`<div key=${e.id} className="li"><${Avatar} id=${e.payer} size=${30}/>
+      <span className="grow"><span className="t14m" style=${{fontWeight:600}}>${e.name}</span><br/><span className="muted s12">${e.day} · paid by ${nm(e.payer).replace('You', 'you')} · ${e.id === 'dinner' && e.split === 'item' ? 'split by item' : Object.keys(shares(e)).length + ' people'}</span></span><b className="num">${eur(e.amount)}</b></div>`)}</div>`}
+    ${s.balTab === 'spending' && html`<div className="card stack" style=${{gap:14}}>${Object.entries(spend).sort((a, b) => b[1] - a[1]).map(([k, v], i) => html`<div key=${k} className="stack" style=${{gap:6}}>
+      <div className="row between"><span className="t15">${k}</span><b className="num">${eur(v)}</b></div>
+      <div className="bar" style=${{height:10}}><i style=${{width:(v / maxSpend * 100) + '%', background:['var(--sky-strong)', 'var(--lemon-strong)', '#B9A6FF'][i % 3]}}></i></div></div>`)}</div>`}
+  </div><${Tabs} active="Expenses" go=${go} onPlus=${() => toast('Add an expense to this trip')}/><${Home}/>
+  <${Presence} show=${!!s.settleKey}>${s.settleKey && html`<${SettleSheet} s=${s} set=${set}/>`}<//></div>`;
+}
+
+function SettleSheet({s, set}){
+  const t = transfersOf(s).find(x => tkey(x) === s.settleKey);
+  const [method, setMethod] = useState('mbway'); const [busy, setBusy] = useState(false);
+  const close = () => set({settleKey:null});
+  if (!t) return null;
+  const payee = PEOPLE[t.to].name; const M = METHODS.find(m => m.id === method);
+  const pay = () => { setBusy(true); setTimeout(() => set(prev => ({paid:{...prev.paid, [tkey(t)]:true}, methods:{...prev.methods, [tkey(t)]:M.label.replace('Paid in cash', 'Cash')}, settleKey:null,
+    toast:{msg:`Paid ${payee} ${eur(t.amount)} · ${payee} got a notification`, id:Date.now()}})), method === 'cash' ? 400 : 1300); };
+  return html`<${SheetWrap} close=${close} label=${'Pay ' + payee}><div className="grabber"></div>
+    <div className="stack" style=${{alignItems:'center', gap:4}}><${Avatar} id=${t.to} size=${60}/><p className="muted s16">Pay ${payee}</p><div className="amount num">${eur(t.amount)}</div>
+      <p className="muted s12 center">Part of smart settle for the Lisbon trip</p></div>
+    <div className="list">${METHODS.map(m => html`<button key=${m.id} className="li" role="radio" aria-checked=${method === m.id} onClick=${() => setMethod(m.id)}>
+      <span className=${'radio' + (method === m.id ? ' on' : '')}></span><span className="grow"><span className="t15">${m.label}</span><br/><span className="muted s12">${m.sub(payee)}</span></span></button>`)}</div>
+    <button className="btn" disabled=${busy} onClick=${pay}>${busy ? html`<i className="spin" style=${{borderTopColor:'#fff'}}></i> Opening ${M.label}…` : method === 'cash' ? `Mark ${eur(t.amount)} as paid` : `Pay ${eur(t.amount)} with ${M.label}`}</button>
+    <${Home} flow/><//>`;
+}
+
+function Squared({s, set}){
+  const tr = transfersOf(s);
+  return html`<div className="screen grouped"><div className="scroll" style=${{gap:16}}>
+    <${NavRow} onBack=${() => set({screen:'balances'})}/>
+    <div className="check">✓</div>
+    <div className="center"><h1 className="h28">All squared up</h1><p className="muted s14" style=${{marginTop:6}}>Lisbon trip is settled. Everyone got a notification.</p></div>
+    <div className="list">${tr.map(t => html`<div key=${tkey(t)} className="li"><${Avatar} id=${t.from} size=${30}/>
+      <span className="grow t14m" style=${{fontWeight:600}}>${PEOPLE[t.from].name} → ${PEOPLE[t.to].name}</span><span className="muted s12">${s.methods[tkey(t)] || METHOD_OF[t.from]}</span><b className="num">${eur(t.amount)}</b><span className="chip paid">✓</span></div>`)}</div>
+    <p className="muted s13 center">Total spent ${eur(tripTotal(s))} · ${s.crew.length} people</p>
+    <div style=${{flex:1}}></div>
+    <button className="btn" onClick=${() => set({tripClosed:true, screen:'home', toast:{msg:'Lisbon trip moved to past trips', id:Date.now()}})}>Done</button>
+  </div><${Home}/></div>`;
+}
+
+/* ===== Data for the tabs ported from the iOS app ===== */
+const SAVED0 = [
+  {id:'w1', name:'Cervejaria Ramiro', city:'Lisbon', country:'Portugal', e:'🦐', cat:'Food', by:'C', trip:'lisbon', k:'ramiro'},
+  {id:'w2', name:'Mesa Verde', city:'Lisbon', country:'Portugal', e:'🥗', cat:'Food', by:'C', trip:'lisbon', k:'mesa'},
+  {id:'w3', name:'Taberna do Largo', city:'Lisbon', country:'Portugal', e:'🍷', cat:'Bar', by:'Y', trip:'lisbon', k:'largo'},
+  {id:'w11', name:'Borough Market', city:'London', country:'United Kingdom', e:'🧺', cat:'Food', by:'N', trip:'secret'},
+  {id:'w12', name:'Sky Garden', city:'London', country:'United Kingdom', e:'🌿', cat:'Sight', by:'C', trip:'secret'},
+  {id:'w4', name:'Time Out Market', city:'Lisbon', country:'Portugal', e:'🍽️', cat:'Food', by:'A', visited:true},
+  {id:'w5', name:'MAAT', city:'Lisbon', country:'Portugal', e:'🏛️', cat:'Sight', by:'A', visited:true},
+  {id:'w6', name:'Livraria Lello', city:'Porto', country:'Portugal', e:'📚', cat:'Shop', by:'A'},
+  {id:'w7', name:'Majestic Café', city:'Porto', country:'Portugal', e:'☕', cat:'Café', by:'A'},
+  {id:'w8', name:'teamLab Planets', city:'Tokyo', country:'Japan', e:'🎨', cat:'Sight', by:'A'},
+  {id:'w9', name:'Tsukiji Outer Market', city:'Tokyo', country:'Japan', e:'🍣', cat:'Food', by:'A'},
+  {id:'w10', name:'Fushimi Inari', city:'Kyoto', country:'Japan', e:'⛩️', cat:'Sight', by:'A'}
+];
+const TRIPLISTS = {lisbon:{title:'Lisbon trip', sub:'21–24 Nov 2026'}, secret:{title:'Secret trip', sub:'11–14 Dec 2026'}};
+const PLACE_CATS = [['🍽️', 'Food'], ['☕', 'Café'], ['🍸', 'Bar'], ['🏛️', 'Sight'], ['🛍️', 'Shop'], ['🌳', 'Nature']];
+const PLANS0 = [{n:'Secret trip', d:'11–14 Dec 2026', rel:'In 10 days', f:['A','C','N'], fl:'#DCEBFC', e:'🇬🇧'}, {n:'Movie night', d:'4 Jan 2027', rel:'In 34 days', f:['A','C'], fl:'#FCEFB4', e:'🍿'}];
+const PAST = [{n:'Madeira hike', d:'Sep 2026', m:'€840.00 spent · settled', e:'🥾'}, {n:'Porto weekend', d:'May 2026', m:'€312.00 spent · settled', e:'🍷'}];
+const ACT_EMOJI = ['🍽️', '☕', '🍷', '🏛️', '🎟️', '🚶', '🛍️', '🎶', '🌅', '🚋'];
+const TIMES = ['09:00', '11:00', '14:00', '16:00', '18:00', '21:30', '23:00'];
+const expEmoji = n => { const t = n.toLowerCase();
+  return /taxi|uber|bolt|tuk|train|metro|car/.test(t) ? '🚕' : /coffee|café|cafe/.test(t) ? '☕' : /wine|beer|drink|bar/.test(t) ? '🍷' : /grocer|supermarket|pingo|continente/.test(t) ? '🛒'
+    : /museum|ticket|tour/.test(t) ? '🎟️' : /dinner|lunch|breakfast|food|nata|restaurant/.test(t) ? '🍽️' : /airbnb|hotel|stay/.test(t) ? '🏠' : '🧾'; };
+const GP_METHODS = [{id:'mbway', label:'MB WAY', icon:'M', hint:'The mobile number on your MB WAY', ph:'Mobile number', req:'Copy MB WAY number'},
+  {id:'iban', label:'IBAN', icon:'🏦', hint:'Friends pay you by bank transfer', ph:'PT50 0000 0000 0000 0000 0', req:'Copy IBAN'},
+  {id:'revolut', label:'Revolut', icon:'R', hint:'Your Revolut @username', ph:'@username', req:'Open Revolut'}];
+
+let openMenu = () => {};
+function Presence({show, children, ms = 300}){
+  const last = useRef(null); const [, force] = useState(0);
+  if (show) last.current = children;
+  useEffect(() => { if (!show && last.current) { const t = setTimeout(() => { last.current = null; force(x => x + 1); }, ms); return () => clearTimeout(t); } }, [show]);
+  if (show) return children;
+  return last.current ? html`<div className="leaving">${last.current}</div>` : null;
+}
+const SettingsIcon = ({ic, bg, emo}) => html`<span className="tile" style=${{width:30, height:30, borderRadius:7, background:bg, color:'#fff', fontSize:16}}>${emo || html`<${Icon} n=${ic} size=${17} sw=${2.2}/>`}</span>`;
+const Title = ({children, right}) => html`<div className="navrow" style=${{marginTop:4}}><h1>${children}</h1>${right || html`<span></span>`}</div>`;
+const Group = ({head, foot, children}) => html`<div className="stack" style=${{gap:6}}>${head && html`<p className="label">${head}</p>`}<div className="list">${children}</div>${foot && html`<p className="muted s13" style=${{padding:'0 16px'}}>${foot}</p>`}</div>`;
+
+function activityLog(s){
+  const L = [];
+  Object.keys(s.paid || {}).forEach(k => { const [f, t] = k.split('>'); L.push({w:f, txt:`${f === 'A' ? 'You' : PEOPLE[f].name} paid ${t === 'A' ? 'you' : PEOPLE[t].name}`, e:'💸', when:'Today'}); });
+  (s.extraExp || []).forEach(e => L.push({w:'A', txt:`You added ${e.name} · ${eur(e.amount)}`, e:e.emoji, when:'Today'}));
+  if (s.expenseSaved) L.push({w:'A', txt:`You added Dinner at ${placeName(s)} · ${eur(BILL_TOTAL)}`, e:'🧾', when:'Today'});
+  if (s.poll && s.poll.status === 'closed') L.push({w:'A', txt:`${PLACES[s.poll.winner].name} won the poll`, e:'👑', when:'Today'});
+  if (s.poll && s.poll.votes.A) L.push({w:'A', txt:`You voted ${PLACES[s.poll.votes.A].name}`, e:'🗳️', when:'Today'});
+  if (s.poll) L.push({w:'A', txt:'You created a poll · Where should we eat tonight?', e:'📊', when:'Today'});
+  if (s.crew.includes('R')) L.push({w:'R', txt:`${PEOPLE.R.name} joined Lisbon trip for dinner`, e:'👋', when:'Today'});
+  (s.saved || []).filter(p => p.fresh).forEach(p => L.push({w:'A', txt:`You saved ${p.name}`, e:p.e, when:'Today'}));
+  L.push({w:'A', txt:'You added Pastéis de nata · €24.00', e:'🥐', when:'Mon 23'}, {w:'Y', txt:'Yoko added Tuk-tuk tour · €56.00', e:'🛺', when:'Sun 22'},
+    {w:'N', txt:'Nic added Car rental · €240.00', e:'🚗', when:'Sat 21'}, {w:'C', txt:'Cheryl added Airbnb · 3 nights · €640.00', e:'🏠', when:'Sat 21'});
+  return L;
+}
+
+/* ===== + menu (QuickAddMenu in the iOS app) ===== */
+function QuickAddMenu({s, set, go, toast}){
+  const close = () => set({gsheet:null});
+  const pick = a => {
+    if (a === 'expense') return set(s.dinner && !s.expenseSaved ? {gsheet:null, screen:'trip', sheet:'bill'} : {gsheet:'newexp'});
+    if (a === 'poll') return set({gsheet:null, screen:'trip', sheet:'polltype'});
+    set({gsheet:a});
+  };
+  const row = (a, t, sub, ic) => html`<button key=${a} className="row" style=${{width:'100%', padding:'12px 22px', gap:14, textAlign:'left'}} onClick=${() => pick(a)}>
+    <span style=${{width:26, display:'grid', placeItems:'center'}}><${Icon} n=${ic} size=${22}/></span>
+    <span className="grow"><span style=${{fontSize:17, fontWeight:500}}>${t}</span><br/><span className="muted s13">${sub}</span></span></button>`;
+  return html`<div className="qmenu" onClick=${close}>
+    <div className="glass qcard" onClick=${e => e.stopPropagation()} role="menu" aria-label="Add">
+      ${row('expense', 'Add expense', 'Log who paid what', 'expense')}
+      ${row('poll', 'New poll', 'Let the group decide', 'poll')}
+      ${row('newplace', 'Add places', 'From Google Maps, to a list or trip', 'activity')}
+      <div style=${{height:8, margin:'8px 0', background:'rgba(0,0,0,.05)'}}></div>
+      ${row('newplan', 'New plan', 'A dinner, a film, one evening', 'cal')}
+      ${row('newtrip', 'New trip', 'Days away with friends', 'go')}
+    </div></div>`;
+}
+
+/* ===== Global sheets ===== */
+const GSheet = ({title, close, onSave, saveLabel, canSave = true, children}) => html`<${SheetWrap} close=${close} label=${title}><div className="grabber"></div>
+  <div className="row between"><button className="circ glass" aria-label="Close" onClick=${close}><${Icon} n="x" size=${20} sw=${2.2}/></button><b className="t17">${title}</b>
+    ${onSave ? html`<button className="btn sm" disabled=${!canSave} onClick=${onSave}>${saveLabel || 'Save'}</button>` : html`<span style=${{width:44}}></span>`}</div>
+  ${children}<${Home} flow/><//>`;
+
+function ExpenseEditor({s, set, setS, close}){
+  const [name, setName] = useState(''); const [amt, setAmt] = useState(''); const [payer, setPayer] = useState('A');
+  const [who, setWho] = useState([...s.crew.filter(c => c !== 'R')]);
+  const a = parseFloat(String(amt).replace(',', '.')); const ok = name.trim() && a > 0 && who.length;
+  const save = () => setS(prev => ({...prev, gsheet:null, extraExp:[...(prev.extraExp || []), {id:'x' + Date.now(), name:name.trim(), cat:'Other', day:'Today', payer, amount:r2(a), who, emoji:expEmoji(name)}],
+    toast:{msg:`${name.trim()} added · ${eur(a)} split ${who.length} ways`, id:Date.now()}}));
+  const FaceRow = ({sel, multi, on}) => html`<div className="row" style=${{gap:4, flexWrap:'wrap'}}>${s.crew.map(c => { const act = multi ? sel.includes(c) : sel === c;
+    return html`<button key=${c} className="toggle-face" aria-pressed=${act} onClick=${() => on(c)}><${Avatar} id=${c} size=${38} off=${!act}/>${c === 'A' ? 'You' : PEOPLE[c].name}</button>`; })}</div>`;
+  return html`<${GSheet} title="Add expense" close=${close} onSave=${save} canSave=${!!ok}>
+    <div className="card stack" style=${{alignItems:'center', gap:6, padding:'18px 16px'}}>
+      <span style=${{fontSize:34}}>${expEmoji(name || '')}</span>
+      <input className="amount num" style=${{fontSize:40, textAlign:'center', width:'100%', background:'none', border:0, boxShadow:'none'}} inputMode="decimal" placeholder="€0.00" aria-label="Amount" value=${amt} onInput=${e => setAmt(e.target.value)}/>
+      <input className="field" style=${{textAlign:'center'}} placeholder="What was it for?" aria-label="Description" value=${name} onInput=${e => setName(e.target.value)}/></div>
+    <p className="label">Paid by</p><div className="card"><${FaceRow} sel=${payer} on=${setPayer}/></div>
+    <p className="label">Split between · ${who.length}</p><div className="card"><${FaceRow} sel=${who} multi on=${c => setWho(w => w.includes(c) ? (w.length > 1 ? w.filter(x => x !== c) : w) : s.crew.filter(x => w.includes(x) || x === c))}/></div>
+    <p className="muted s13" style=${{padding:'0 16px'}}>${a > 0 && who.length ? `${eur(a / who.length)} each. Balances update for everyone.` : 'Lisbon trip · Today'}</p>
+  <//>`;
+}
+
+function PlaceEditor({s, setS, close}){
+  const [q, setQ] = useState(''); const [cat, setCat] = useState('🍽️'); const [city, setCity] = useState('Lisbon'); const [list, setList] = useState('mine'); const [busy, setBusy] = useState(false);
+  const isLink = /maps|goo\.gl|https?:\/\//i.test(q);
+  const onQ = v => { setQ(v); if (/maps|goo\.gl|https?:\/\//i.test(v)) { setBusy(true); setTimeout(() => { setBusy(false); setQ('Pastelaria Aloma'); setCat('☕'); setCity('Lisbon'); }, 1100); } };
+  const ok = q.trim() && !isLink;
+  const save = () => setS(prev => ({...prev, gsheet:null, saved:[{id:'n' + Date.now(), name:q.trim(), city, country:/tokyo|kyoto|osaka/i.test(city) ? 'Japan' : /london/i.test(city) ? 'United Kingdom' : 'Portugal', e:cat, cat:(PLACE_CATS.find(c => c[0] === cat) || [, 'Food'])[1], by:'A', trip:list === 'lisbon' ? 'lisbon' : undefined, fresh:true}, ...prev.saved],
+    toast:{msg:`${q.trim()} saved to ${list === 'lisbon' ? 'Lisbon trip' : 'My places'}`, id:Date.now()}}));
+  return html`<${GSheet} title="Add place" close=${close} onSave=${save} canSave=${!!ok}>
+    <div className="search"><${Icon} n=${isLink ? 'link' : 'search'}/><input autoFocus placeholder="Name, or paste a Google Maps link" aria-label="Place name or Google Maps link" value=${q} onInput=${e => onQ(e.target.value)}/></div>
+    ${busy ? html`<p className="muted s14 row" style=${{padding:'0 16px', gap:8}}><i className="spin"></i>Getting the place from Google Maps…</p>`
+      : !q && html`<button className="linkish" style=${{alignSelf:'flex-start', marginLeft:16}} onClick=${() => onQ('https://maps.app.goo.gl/aloma')}>Try pasting a link</button>`}
+    <p className="label">Category</p>
+    <div className="daychips" style=${{flexWrap:'wrap'}}>${PLACE_CATS.map(([e, n]) => html`<button key=${e} className=${cat === e ? 'on' : ''} onClick=${() => setCat(e)}>${e} ${n}</button>`)}</div>
+    <div className="list"><label className="li"><span className="grow">City</span><input style=${{textAlign:'right', width:150, fontSize:17}} value=${city} onInput=${e => setCity(e.target.value)} aria-label="City"/></label></div>
+    <p className="label">Save to</p>
+    <div className="seg">${[['mine', 'My places'], ['lisbon', 'Lisbon trip']].map(([k, l]) => html`<button key=${k} className=${list === k ? 'on' : ''} onClick=${() => setList(k)}>${l}</button>`)}</div>
+  <//>`;
+}
+
+function PlanEditor({s, setS, close, kind}){
+  const [n, setN] = useState(''); const [d, setD] = useState(kind === 'newtrip' ? '6–8 Feb 2027' : '19 Dec 2026'); const [e, setE] = useState(kind === 'newtrip' ? '✈️' : '🎉');
+  const em = kind === 'newtrip' ? ['✈️', '🏔️', '🏖️', '🇮🇹', '🇯🇵', '🚗'] : ['🎉', '🍽️', '🎬', '🎤', '🧺', '🍷'];
+  const save = () => setS(prev => ({...prev, gsheet:null, plans:[...prev.plans, {n:n.trim(), d, rel:'New', f:['A'], fl:kind === 'newtrip' ? '#DCEBFC' : '#FCE6DD', e}],
+    toast:{msg:`${n.trim()} added to Coming up`, id:Date.now()}}));
+  return html`<${GSheet} title=${kind === 'newtrip' ? 'New trip' : 'New plan'} close=${close} onSave=${save} canSave=${!!n.trim()} saveLabel="Create">
+    <div className="card stack" style=${{alignItems:'center', gap:10, padding:18}}>
+      <span className="tile" style=${{width:74, height:74, borderRadius:16, background:'#F2F2F7', fontSize:34}}>${e}</span>
+      <div className="row" style=${{gap:6}}>${em.map(x => html`<button key=${x} style=${{fontSize:22, width:40, height:40, borderRadius:20, background:x === e ? '#E3E3E8' : 'transparent'}} onClick=${() => setE(x)}>${x}</button>`)}</div></div>
+    <div className="list">
+      <label className="li"><span style=${{width:70}}>Name</span><input className="grow" style=${{fontSize:17}} autoFocus placeholder=${kind === 'newtrip' ? 'Ski weekend' : 'Christmas dinner'} value=${n} onInput=${x => setN(x.target.value)}/></label>
+      <label className="li"><span style=${{width:70}}>${kind === 'newtrip' ? 'Dates' : 'Date'}</span><input className="grow" style=${{fontSize:17}} value=${d} onInput=${x => setD(x.target.value)}/></label></div>
+    <p className="muted s13" style=${{padding:'0 16px'}}>You can invite friends once it’s created.</p>
+  <//>`;
+}
+
+function ActivityEditor({s, setS, close}){
+  const [n, setN] = useState(''); const [t, setT] = useState('21:30'); const [e, setE] = useState('🍷'); const [day, setDay] = useState(s.actDay || 'tue');
+  const save = () => setS(prev => ({...prev, gsheet:null, day, actDay:null, extraAct:[...(prev.extraAct || []), {id:'a' + Date.now(), day, t, n:n.trim(), m:'Added by you', e}], toast:{msg:`${n.trim()} added to ${day === 'tue' ? 'today' : DAYS[day].chip} at ${t}`, id:Date.now()}}));
+  return html`<${GSheet} title="New activity" close=${close} onSave=${save} canSave=${!!n.trim()} saveLabel="Add">
+    <div className="list"><label className="li"><span style=${{width:70}}>Name</span><input className="grow" style=${{fontSize:17}} autoFocus placeholder="Drinks at a miradouro" value=${n} onInput=${x => setN(x.target.value)}/></label>
+      <div className="li"><span style=${{width:70}}>Day</span><span className="grow"></span></div></div>
+    <div className="daychips" style=${{marginTop:-8}}>${Object.entries(DAYS).map(([k, d]) => html`<button key=${k} className=${day === k ? 'on' : ''} onClick=${() => setDay(k)}>${d.chip}</button>`)}</div>
+    <p className="label">Time</p><div className="daychips" style=${{flexWrap:'wrap'}}>${TIMES.map(x => html`<button key=${x} className=${t === x ? 'on' : ''} onClick=${() => setT(x)}>${x}</button>`)}</div>
+    <p className="label">Emoji</p><div className="card row" style=${{gap:2, flexWrap:'wrap', padding:10}}>${ACT_EMOJI.map(x => html`<button key=${x} style=${{fontSize:24, width:44, height:44, borderRadius:22, background:x === e ? '#E3E3E8' : 'transparent'}} onClick=${() => setE(x)}>${x}</button>`)}</div>
+  <//>`;
+}
+
+function ActivitiesScreen({s, set, setS, go, toast}){
+  const [f, setF] = useState('all'); const [shut, setShut] = useState({});
+  const keys = Object.keys(DAYS).filter(k => f === 'all' || f === k);
+  const more = r => r.id ? setS(prev => ({...prev, extraAct:prev.extraAct.filter(a => a.id !== r.id), toast:{msg:r.n + ' removed', id:Date.now()}})) : toast('Edit, move to another day or delete');
+  return html`<div className="screen grouped"><div className="scroll" style=${{gap:14}}>
+    <div className="navrow"><button className="circ glass" aria-label="Back" onClick=${() => go('trip')}><${Icon} n="back" size=${20} sw=${2.4}/></button><span className="navtitle">Activities</span>
+      <div className="glass row" style=${{gap:0, borderRadius:24, height:48, padding:'0 4px'}}>
+        <button aria-label="Add activity" style=${{width:48, height:44, display:'grid', placeItems:'center'}} onClick=${() => set({gsheet:'newact', actDay:f === 'all' ? 'tue' : f})}><${Icon} n="plus" size=${22}/></button>
+        <button aria-label="More" style=${{width:48, height:44, display:'grid', placeItems:'center'}} onClick=${() => toast('Export to Calendar or share the itinerary')}><${Icon} n="more" size=${22} sw=${3}/></button></div></div>
+    <div className="daychips" style=${{marginTop:18}}>${[['all', 'All'], ...Object.entries(DAYS).map(([k, d]) => [k, k === 'tue' ? 'Tue 24' : d.chip])].map(([k, l]) => html`<button key=${k} onClick=${() => setF(k)}
+      style=${{background:f === k ? '#000' : '#fff', color:f === k ? '#fff' : 'var(--ink)', fontWeight:f === k ? 600 : 400, fontSize:17, height:40, padding:'0 16px', borderRadius:20, boxShadow:'none'}}>${l}</button>`)}</div>
+    ${keys.map(k => { const [num, title, sub] = DAYINFO[k]; const items = dayItems(s, k); const closed = shut[k];
+      return html`<div key=${k} className="stack" style=${{gap:12}}>
+        <div className="row" style=${{gap:12, padding:'0 4px 0 12px'}}>
+          <span className="tile" style=${{width:40, height:40, borderRadius:20, background:'#E5E5EA', color:'var(--muted)', fontWeight:600, fontSize:17}}>${num}</span>
+          <span className="grow" style=${{minWidth:0}}><span style=${{fontSize:19, fontWeight:600, letterSpacing:'-.45px', whiteSpace:'nowrap'}}>${title}</span><br/><span className="muted" style=${{fontSize:15}}>${sub}</span></span>
+          <button aria-label=${(closed ? 'Expand ' : 'Collapse ') + title} style=${{width:36, height:44, display:'grid', placeItems:'center', color:'#C7C7CC', transform:closed ? 'rotate(-90deg)' : 'rotate(90deg)'}} onClick=${() => setShut({...shut, [k]:!closed})}><${Icon} n="chev" size=${18} sw=${2.4}/></button>
+          <button aria-label=${'Add activity on ' + title} style=${{width:40, height:44, display:'grid', placeItems:'center'}} onClick=${() => set({gsheet:'newact', actDay:k})}><${Icon} n="plus" size=${24} sw=${2.2}/></button></div>
+        ${!closed && html`<div className="card" style=${{borderRadius:22, padding:'14px 12px 14px 16px', display:'flex', flexDirection:'column', gap:12}}>${items.map((r, i) => html`<div key=${r.t + r.n} className="row" style=${{gap:14}}>
+          <span style=${{width:18, flex:'none', display:'grid', placeItems:'center', position:'relative', alignSelf:'stretch'}}>
+            ${i < items.length - 1 && html`<i style=${{position:'absolute', left:8, top:'50%', width:2, height:'calc(100% + 12px)', background:'#E5E5EA'}}></i>`}
+            <i style=${{width:12, height:12, borderRadius:6, background:'#E5E5EA', position:'relative'}}></i></span>
+          <span className="tile" style=${{width:56, height:56, borderRadius:14, background:'#F2F2F7', fontSize:28}} aria-hidden="true">${actEmoji(s, r)}</span>
+          <span className="grow" style=${{minWidth:0}}><span style=${{fontSize:17, fontWeight:600, letterSpacing:'-.43px', display:'block', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap'}}>${r.n}</span><span className="muted" style=${{fontSize:15}}>${r.t} · ${r.m}</span></span>
+          <button aria-label=${(r.id ? 'Remove ' : 'Options for ') + r.n} style=${{width:40, height:44, display:'grid', placeItems:'center', color:'var(--muted)'}} onClick=${() => more(r)}><${Icon} n=${r.id ? 'x' : 'more'} size=${20} sw=${r.id ? 2.2 : 3}/></button></div>`)}</div>`}</div>`; })}
+  </div><${Tabs} active="Home" go=${go}/><${Home}/></div>`;
+}
+function Itinerary({s, close}){
+  return html`<${GSheet} title="All activities" close=${close}>
+    ${Object.entries(DAYS).map(([k, d]) => { const items = k === 'tue' ? todayList(s) : d.items.map(([t, n, m]) => ({t, n, m}));
+      return html`<div key=${k} className="stack" style=${{gap:6}}><p className="label">${k === 'tue' ? 'Today · Tue 24' : d.chip}</p><div className="list">${items.map(r => html`<div key=${r.t + r.n} className="li">
+        <span className="tile" style=${{width:40, height:40, borderRadius:10, background:'#F2F2F7', fontSize:20}}>${actEmoji(s, r)}</span><span className="grow"><span className="t15">${r.n}</span><br/><span className="muted s14">${r.t} · ${r.m}</span></span></div>`)}</div></div>`; })}
+  <//>`;
+}
+
+const WHEN = {Today:['Today', 'Just now'], 'Mon 23':['Yesterday', '1 day ago'], 'Sun 22':['Sunday, 22 November', '2 days ago'], 'Sat 21':['Saturday, 21 November', '3 days ago']};
+function ActivityScreen({s, set, go}){
+  const names = ['You', 'Ari', ...['C', 'Y', 'N', 'R'].map(k => PEOPLE[k].name)];
+  const log = activityLog(s).concat(s.poll && s.poll.status === 'live' && !s.poll.votes.A ? [] : []);
+  const groups = []; log.forEach(a => { const g = (WHEN[a.when] || [a.when])[0]; let G = groups.find(x => x.g === g); if (!G) groups.push(G = {g, items:[]}); G.items.push(a); });
+  const target = a => /paid/.test(a.txt) ? 'expenses' : /added .*€/.test(a.txt) ? 'balances' : /poll|voted|won/.test(a.txt) ? (s.poll ? 'poll' : 'trip') : 'trip';
+  return html`<div className="screen grouped"><div className="scroll" style=${{gap:12}}>
+    <${NavRow} onBack=${() => go('home')} title="Activity"/>
+    ${groups.map(G => html`<div key=${G.g} className="stack" style=${{gap:10, marginTop:8}}>
+      <h3 style=${{fontSize:20, lineHeight:'25px', fontWeight:600, letterSpacing:'-.45px', color:'var(--muted)', marginLeft:16}}>${G.g}</h3>
+      ${G.items.map((a, i) => { const m = a.txt.match(new RegExp('^(' + names.join('|') + ')\\b(.*)$'));
+        return html`<button key=${i} className="card row" style=${{padding:'14px 16px', gap:14, borderRadius:22}} onClick=${() => go(target(a))}>
+          ${a.w && PEOPLE[a.w] && m ? html`<${Avatar} id=${a.w} size=${40}/>` : html`<span className="tile" style=${{width:40, height:40, borderRadius:20, background:'#F2F2F7', fontSize:19}}>${a.e}</span>`}
+          <span className="grow" style=${{textAlign:'left'}}><span style=${{fontSize:17, letterSpacing:'-.43px'}}>${m ? html`<b style=${{fontWeight:600}}>${m[1]}</b>${m[2]}` : a.txt}</span><br/>
+            <span className="muted" style=${{fontSize:15}}>Lisbon trip · ${(WHEN[a.when] || [, a.when])[1]}</span></span>
+          <span className="muted"><${Icon} n="chev" size=${18}/></span></button>`; })}</div>`)}
+  </div><${Tabs} active="Home" go=${go}/><${Home}/></div>`;
+}
+function Notifications({s, close}){
+  return html`<${GSheet} title="Notifications" close=${close}>
+    <div className="list">${activityLog(s).filter(a => a.w !== 'A' || /won/.test(a.txt)).concat(s.poll && s.poll.status === 'live' && !s.poll.votes.A ? [{txt:'Ari asked: Where should we eat tonight?', e:'📊', when:'Today'}] : []).map((a, i) => html`<div key=${i} className="li">
+      <span className="tile" style=${{width:40, height:40, borderRadius:20, background:'#F2F2F7', fontSize:19}}>${a.e}</span><span className="grow"><span className="t14m">${a.txt}</span><br/><span className="muted s14">${a.when} · Lisbon trip</span></span></div>`)}</div>
+  <//>`;
+}
+
+function CalendarSheet({s, close}){
+  const marks = {'2026-11':{21:'#FFD95E', 22:'#FFD95E', 23:'#FFD95E', 24:'#FFD95E'}, '2026-12':{11:'#A8D0FA', 12:'#A8D0FA', 13:'#A8D0FA', 14:'#A8D0FA'}, '2027-0':{4:'#F8B9A1'}};
+  const month = (y, m, label) => { const first = (new Date(y, m, 1).getDay() + 6) % 7; const n = new Date(y, m + 1, 0).getDate(); const mk = marks[`${y}-${m === 0 ? 0 : m + 1}`] || {};
+    return html`<div className="card stack" style=${{gap:8}}><b className="t15">${label}</b>
+      <div style=${{display:'grid', gridTemplateColumns:'repeat(7,1fr)', gap:4, textAlign:'center'}}>${['M','T','W','T','F','S','S'].map((d, i) => html`<span key=${'h' + i} className="muted s12">${d}</span>`)}
+        ${Array.from({length:first}, (_, i) => html`<span key=${'e' + i}></span>`)}
+        ${Array.from({length:n}, (_, i) => { const d = i + 1, bg = mk[d], today = y === 2026 && m === 10 && d === 24;
+          return html`<span key=${d} style=${{height:34, display:'grid', placeItems:'center', borderRadius:17, fontSize:15, background:bg || 'transparent', fontWeight:today ? 700 : 400, boxShadow:today ? 'inset 0 0 0 2px #000' : 'none'}}>${d}</span>`; })}</div></div>`; };
+  return html`<${GSheet} title="Calendar" close=${close}>
+    ${month(2026, 10, 'November 2026')}${month(2026, 11, 'December 2026')}${month(2027, 0, 'January 2027')}
+    <div className="list">${[['🇵🇹', 'Lisbon trip', '21–24 Nov 2026'], ...s.plans.map(p => [p.e, p.n, p.d])].map(([e, n, d]) => html`<div key=${n} className="li"><span style=${{fontSize:20}}>${e}</span><span className="grow t14m">${n}</span><span className="muted s14">${d}</span></div>`)}</div>
+  <//>`;
+}
+
+function PastTrips({s, close}){
+  const list = (s.tripClosed ? [{n:'Lisbon trip', d:'Nov 2026', m:`${eur(tripTotal(s))} spent · settled`, e:'🇵🇹'}] : []).concat(PAST);
+  return html`<${GSheet} title="Past trips & plans" close=${close}><div className="list">${list.map(p => html`<div key=${p.n} className="li">
+    <span className="tile" style=${{width:48, height:48, borderRadius:12, background:'#F2F2F7', fontSize:24}}>${p.e}</span><span className="grow"><span className="t15">${p.n}</span><br/><span className="muted s14">${p.d} · ${p.m}</span></span></div>`)}</div><//>`;
+}
+
+function PlaceActions({s, setS, close, id}){
+  const p = s.saved.find(x => x.id === id); if (!p) return null;
+  const upd = patch => setS(prev => ({...prev, saved:prev.saved.map(x => x.id === id ? {...x, ...patch} : x), gsheet:null, toast:{msg:patch.visited !== undefined ? (patch.visited ? `${p.name} marked as been there` : `${p.name} back on your list`) : `${p.name} added to Lisbon trip`, id:Date.now()}}));
+  return html`<${GSheet} title=${p.name} close=${close}>
+    <div className="card row" style=${{gap:12}}><span className="tile" style=${{width:56, height:56, borderRadius:14, background:'#F2F2F7', fontSize:28}}>${p.e}</span>
+      <span className="grow"><span className="t15">${p.name}</span><br/><span className="muted s14">${p.city} · ${p.cat} · saved by ${p.by === 'A' ? 'you' : PEOPLE[p.by].name}</span></span></div>
+    <div className="list">
+      <button className="li" onClick=${() => upd({visited:!p.visited})}><${Icon} n="check" size=${20}/><span className="grow">${p.visited ? 'Mark as want to go' : 'Mark as been there'}</span></button>
+      ${!p.trip && p.country === 'Portugal' && html`<button className="li" onClick=${() => upd({trip:'lisbon'})}><${Icon} n="go" size=${20}/><span className="grow">Add to Lisbon trip</span></button>`}
+      <button className="li" onClick=${() => setS(prev => ({...prev, toast:{msg:'Opens ' + p.name + ' in Google Maps', id:Date.now()}}))}><${Icon} n="out" size=${20}/><span className="grow">Open in Google Maps</span></button>
+      <button className="li" style=${{color:'var(--owe)'}} onClick=${() => setS(prev => ({...prev, gsheet:null, saved:prev.saved.filter(x => x.id !== id), toast:{msg:p.name + ' deleted', id:Date.now()}}))}><span style=${{width:20}}></span><span className="grow">Delete</span></button>
+    </div><//>`;
+}
+
+function GetPaidSheet({s, setS, close}){
+  const [sel, setSel] = useState('mbway'); const [vals, setVals] = useState({...s.getPaid});
+  const M = GP_METHODS.find(m => m.id === sel);
+  const save = () => setS(prev => ({...prev, getPaid:vals, gsheet:null, toast:{msg:'Saved · friends see this when they settle up', id:Date.now()}}));
+  return html`<${GSheet} title="How friends pay you" close=${close} onSave=${save}>
+    <div style=${{background:'#FBFAF5', borderRadius:6, padding:'14px 16px', font:'12px/1.5 Menlo,ui-monospace,monospace', color:'#555', boxShadow:'0 6px 16px rgba(0,0,0,.08)', margin:'0 18px'}}>
+      <div className="row between"><span>RIGATONI VODKA</span><span>21.16</span></div><div className="row between"><span>+ 3 MORE SHARED</span><span>10.26</span></div><div className="row between"><b>TOTAL</b><b>31.42</b></div></div>
+    <div className="card row" style=${{gap:12, borderRadius:26}}><span className="tile" style=${{width:36, height:36, borderRadius:8, background:'#EFEFF4', fontWeight:700}}>${M.icon}</span>
+      <span className="grow"><span className="t15">${M.req}</span><br/><span className="muted s13" style=${{fontFamily:'Menlo,monospace'}}>${vals[sel] || M.ph}<br/>To Ari</span></span><${Icon} n="link" size=${18}/></div>
+    <p className="label" style=${{textTransform:'uppercase', fontSize:12, letterSpacing:'.06em'}}>Popular in Portugal</p>
+    <div className="daychips">${GP_METHODS.map(m => html`<button key=${m.id} className=${sel === m.id ? 'on' : ''} onClick=${() => setSel(m.id)}>${m.label}</button>`)}</div>
+    <p className="muted s13" style=${{padding:'0 16px'}}>${M.hint}</p>
+    <input className="field" style=${{fontFamily:'Menlo,monospace'}} placeholder=${M.ph} aria-label=${M.ph} value=${vals[sel] || ''} onInput=${e => setVals({...vals, [sel]:e.target.value})}/>
+    <p className="muted s13" style=${{padding:'0 16px'}}>Friends copy it into ${M.label} with the exact amount and a note. TripUp never touches the money.</p>
+  <//>`;
+}
+
+function CrewEditor({s, setS, close}){
+  const [n, setN] = useState(''); const [who, setWho] = useState(['C', 'Y']);
+  const pool = ['C', 'Y', 'N', 'R'];
+  const save = () => setS(prev => ({...prev, crews:[...prev.crews, {n:n.trim(), ids:['A', ...who]}], gsheet:null, toast:{msg:`${n.trim()} saved`, id:Date.now()}}));
+  return html`<${GSheet} title="New crew" close=${close} onSave=${save} canSave=${!!n.trim() && who.length > 0}>
+    <input className="field" autoFocus placeholder="The girls, Family…" aria-label="Crew name" value=${n} onInput=${e => setN(e.target.value)}/>
+    <p className="label">People</p>
+    <div className="list">${pool.map(c => { const on = who.includes(c); return html`<button key=${c} className="li" aria-pressed=${on} onClick=${() => setWho(w => on ? w.filter(x => x !== c) : [...w, c])}>
+      <${Avatar} id=${c} size=${34}/><span className="grow">${PEOPLE[c].name}</span><span className=${'selc' + (on ? ' on' : '')}>${on ? html`<${Icon} n="check" size=${15} sw=${2.6}/>` : ''}</span></button>`; })}</div>
+    <p className="muted s13" style=${{padding:'0 16px'}}>You’re always included in your own trips, so no need to add yourself.</p>
+  <//>`;
+}
+
+function NameSheet({s, setS, close}){
+  const [n, setN] = useState(s.myName);
+  return html`<${GSheet} title="Your name" close=${close} onSave=${() => setS(prev => ({...prev, myName:n.trim() || 'Ari', gsheet:null}))}>
+    <input className="field" autoFocus value=${n} onInput=${e => setN(e.target.value)} aria-label="Your name"/>
+    <p className="muted s13" style=${{padding:'0 16px'}}>This is how friends see you on every trip.</p><//>`;
+}
+
+function MyActivity({s, close}){
+  return html`<${GSheet} title="My activity" close=${close}>
+    <p className="label">Recent activity</p>
+    <div className="list">${activityLog(s).filter(a => a.w === 'A').map((a, i) => html`<div key=${i} className="li">
+      <span className="tile" style=${{width:40, height:40, borderRadius:20, background:'#F2F2F7', fontSize:19}}>${a.e}</span><span className="grow"><span className="t14m">${a.txt}</span><br/><span className="muted s14">${a.when} · Lisbon trip</span></span></div>`)}</div><//>`;
+}
+
+function GlobalSheets(p){
+  const {s, set} = p; const close = () => set({gsheet:null}); const g = s.gsheet; if (!g) return null;
+  const P = {...p, close};
+  if (g === 'menu') return html`<${QuickAddMenu} ...${p}/>`;
+  if (g === 'newexp') return html`<${ExpenseEditor} ...${P}/>`;
+  if (g === 'newplace') return html`<${PlaceEditor} ...${P}/>`;
+  if (g === 'newplan' || g === 'newtrip') return html`<${PlanEditor} ...${P} kind=${g}/>`;
+  if (g === 'newact') return html`<${ActivityEditor} ...${P}/>`;
+  if (g === 'itinerary') return html`<${Itinerary} ...${P}/>`;
+  if (g === 'notifs') return html`<${Notifications} ...${P}/>`;
+  if (g === 'calendar') return html`<${CalendarSheet} ...${P}/>`;
+  if (g === 'past') return html`<${PastTrips} ...${P}/>`;
+  if (g === 'getpaid') return html`<${GetPaidSheet} ...${P}/>`;
+  if (g === 'crew') return html`<${CrewEditor} ...${P}/>`;
+  if (g === 'name') return html`<${NameSheet} ...${P}/>`;
+  if (g === 'myact') return html`<${MyActivity} ...${P}/>`;
+  if (g.startsWith('place:')) return html`<${PlaceActions} ...${P} id=${g.slice(6)}/>`;
+  return null;
+}
+
+/* ===== Wishlist (BucketListTab) ===== */
+function Bucket({s, set, go, toast, castVote}){
+  const [scope, setScope] = useState('shared'); const [country, setCountry] = useState('');
+  const mine = s.saved.filter(p => !p.trip);
+  const countries = [...new Set(mine.map(p => p.country))];
+  const shown = mine.filter(p => !country || p.country === country);
+  const row = p => html`<button key=${p.id} className="li" onClick=${() => p.k && !p.visited && p.trip ? set({placeSheet:p.k}) : set({gsheet:'place:' + p.id})}>
+    <span className="tile" style=${{width:44, height:44, borderRadius:11, background:'#F2F2F7', fontSize:22}}>${p.e}</span>
+    <span className="grow"><span className="t15">${p.name}</span><br/><span className="muted s14">${p.city} · ${p.cat}${p.trip ? ' · saved by ' + (p.by === 'A' ? 'you' : PEOPLE[p.by].name) : ''}</span></span>
+    ${p.visited ? html`<span className="muted"><${Icon} n="check" size=${18} sw=${2.4}/></span>` : html`<span className="muted"><${Icon} n="chev" size=${18}/></span>`}</button>`;
+  return html`<div className="screen grouped"><div className="scroll">
+    <${Title} right=${scope === 'personal' ? html`<button className="circ glass" aria-label="Import a Google Maps list" onClick=${() => toast('Import a list from Google Maps Takeout')}><${Icon} n="share" size=${20}/></button>` : null}>Wishlist<//>
+    <div className="seg">${[['shared', 'Trip lists'], ['personal', 'My places']].map(([k, l]) => html`<button key=${k} className=${scope === k ? 'on' : ''} onClick=${() => setScope(k)}>${l}</button>`)}</div>
+    ${scope === 'shared' ? Object.entries(TRIPLISTS).map(([k, t]) => { const items = s.saved.filter(p => p.trip === k); const tops = [...new Set(items.map(p => p.by === 'A' ? 'you' : PEOPLE[p.by].name))];
+      return html`<div key=${k} className="list">
+        <div className="li" style=${{flexDirection:'column', alignItems:'stretch', gap:2}}><span className="row between"><span style=${{fontSize:17, fontWeight:600}}>${t.title}</span><span className="muted s14">${t.sub}</span></span>
+          <span className="muted s14">${items.length ? `${items.length} ${items.length === 1 ? 'suggestion' : 'suggestions'}` : 'No suggestions yet'}</span></div>
+        ${items.map(row)}
+        ${tops.length > 0 && html`<div className="li"><${Icon} n="people" size=${18}/><span className="muted s14">Top contributors · ${listNames(tops)}</span></div>`}</div>`; })
+    : html`
+      <div className="daychips">${['', ...countries].map(c => html`<button key=${c || 'all'} className=${country === c ? 'on' : ''} onClick=${() => setCountry(c)}>${c || 'All countries'} ${c ? '· ' + mine.filter(p => p.country === c).length : ''}</button>`)}</div>
+      <div className="list"><button className="li" onClick=${() => toast('Map of your saved places')}><${Icon} n="go" size=${20}/><span className="grow">View on map</span><span className="muted"><${Icon} n="chev" size=${18}/></span></button></div>
+      ${[...new Set(shown.map(p => p.country))].map(c => html`<div key=${c} className="stack" style=${{gap:6}}><p className="label row between" style=${{display:'flex'}}><span>${c}</span><span>${shown.filter(p => p.country === c).length}</span></p>
+        <div className="list">${shown.filter(p => p.country === c).map(row)}</div></div>`)}
+      ${!shown.length && html`<div className="card center muted s14" style=${{padding:28}}>Save restaurants, bars and sights you want to try.</div>`}`}
+  </div><${Tabs} active="Wishlist" go=${go}/><${Home}/>
+  <${Presence} show=${!!s.placeSheet}>${s.placeSheet && html`<${PlaceSheet} k=${s.placeSheet} s=${s} castVote=${castVote} toast=${toast} close=${() => set({placeSheet:null})}/>`}<//></div>`;
+}
+
+/* ===== Expenses (MoneyTab) ===== */
+function ExpensesTab({s, set, go, toast}){
+  const tr = transfersOf(s); const n = nets(s);
+  const open = tr.filter(t => (t.from === 'A' || t.to === 'A') && !s.paid[tkey(t)]);
+  const bal = r2(open.reduce((a, t) => a + (t.to === 'A' ? t.amount : -t.amount), 0));
+  return html`<div className="screen grouped"><div className="scroll">
+    <${Title}>Expenses<//>
+    <div className="card stack center" style=${{alignItems:'center', gap:6, padding:'18px 16px'}}>
+      <span className="muted s14">${bal === 0 ? 'Your balance' : bal > 0 ? 'You’re owed' : 'You owe'}</span>
+      ${bal === 0 ? html`<span className="row" style=${{gap:6, fontSize:22, fontWeight:600, color:'var(--paid)'}}><${Icon} n="check" size=${22} sw=${2.6}/>All settled up</span>`
+        : html`<span className="num" style=${{fontSize:40, fontWeight:600, letterSpacing:'.3px', color:bal > 0 ? 'var(--paid)' : 'var(--owe)'}}>${eur(bal)}</span>`}
+      <span className="muted s13">Across 2 trips and 1 plan</span></div>
+    <div className="list">
+      <button className="li" onClick=${() => go('balances')}><span style=${{width:44, height:44, borderRadius:10, overflow:'hidden', flex:'none'}}><img src="lisbon.jpg" alt="" style=${{width:'100%', height:'100%', objectFit:'cover'}}/></span>
+        <span className="grow"><span className="t15">Lisbon trip</span><br/><span className="muted s14">${eur(tripTotal(s))} spent</span></span>
+        <span style=${{textAlign:'right'}}>${bal !== 0 ? html`<b className="num" style=${{color:bal > 0 ? 'var(--paid)' : 'var(--owe)', fontWeight:600}}>${eur(bal)}</b>` : null}<br/>
+          <span className="muted s14">${!open.length ? 'Settled' : bal > 0 ? 'You’re owed' : 'You owe'}</span></span></button>
+      ${tr.filter(t => t.from === 'A' || t.to === 'A').map(t => { const done = s.paid[tkey(t)]; const me = t.from === 'A'; const other = me ? t.to : t.from;
+        return html`<div key=${tkey(t)} className="li"><${Avatar} id=${other} size=${32}/><span className="grow">${me ? `You owe ${PEOPLE[other].name}` : `${PEOPLE[other].name} owes you`}<br/><span className="muted s14 num">${eur(t.amount)}</span></span>
+          ${done ? html`<span className="chip paid">✓ Paid</span>` : me ? html`<button className="btn sm" onClick=${() => set({settleKey:tkey(t)})}>Settle</button>` : html`<button className="btn sm secondary" onClick=${() => toast(`Reminder sent to ${PEOPLE[other].name}`)}>Remind</button>`}</div>`; })}
+    </div>
+    <div className="list"><button className="li" onClick=${() => toast('No expenses yet for the Secret trip')}><span className="tile" style=${{width:44, height:44, borderRadius:10, background:'#DCEBFC', fontSize:22}}>🇬🇧</span>
+      <span className="grow"><span className="t15">Secret trip</span><br/><span className="muted s14">€0.00 spent</span></span><span className="muted s14">Settled</span></button></div>
+    <p className="label">Plans</p>
+    <div className="list"><button className="li" onClick=${() => toast('No expenses yet for Movie night')}><span className="tile" style=${{width:44, height:44, borderRadius:10, background:'#FCEFB4', fontSize:22}}>🍿</span>
+      <span className="grow"><span className="t15">Movie night</span><br/><span className="muted s14">€0.00 spent</span></span><span className="muted s14">Settled</span></button></div>
+  </div><${Tabs} active="Expenses" go=${go}/><${Home}/><${Presence} show=${!!s.settleKey}>${s.settleKey && html`<${SettleSheet} s=${s} set=${set}/>`}<//></div>`;
+}
+
+/* ===== Profile (ProfileTab) ===== */
+function Profile({s, set, go, toast, reset}){
+  const sw = (k, label, ic, bg) => html`<div className="li"><${SettingsIcon} ic=${ic} bg=${bg}/><span className="grow">${label}</span>
+    <button className=${'switch' + (s.prefs[k] ? ' on' : '')} role="switch" aria-checked=${s.prefs[k]} aria-label=${label} onClick=${() => set(prev => ({prefs:{...prev.prefs, [k]:!prev.prefs[k]}}))}><i></i></button></div>`;
+  const nav = (label, ic, bg, onClick, val) => html`<button className="li" onClick=${onClick}><${SettingsIcon} ic=${ic} bg=${bg}/><span className="grow">${label}</span>${val ? html`<span className="muted">${val}</span>` : null}<span className="muted"><${Icon} n="chev" size=${18}/></span></button>`;
+  const gp = GP_METHODS.filter(m => s.getPaid[m.id]);
+  return html`<div className="screen grouped"><div className="scroll" style=${{gap:18}}>
+    <${Title}>Profile<//>
+    <div className="stack" style=${{alignItems:'center', gap:8}}><${Avatar} id="A" size=${84}/><b style=${{fontSize:22}}>${s.myName}</b><span className="muted s14">3 trips and 2 plans · in Lisbon now</span></div>
+    <${Group} foot="Friends see your name and photo on every trip.">${nav(s.myName, 'Profile', '#30B0C7', () => set({gsheet:'name'}))}${nav('My activity', 'history', '#FF9500', () => set({gsheet:'myact'}))}<//>
+    <${Group} head="Get paid" foot="Shown when friends settle up with you, on every trip. TripUp never touches the money.">
+      ${gp.map(m => html`<button key=${m.id} className="li" onClick=${() => set({gsheet:'getpaid'})}><span className="tile" style=${{width:30, height:30, borderRadius:7, background:'#EFEFF4', fontWeight:700, fontSize:14}}>${m.icon}</span><span className="grow">${m.label}</span><span className="muted" style=${{maxWidth:150, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap'}}>${s.getPaid[m.id]}</span></button>`)}
+      <button className="li" style=${{color:'#007AFF'}} onClick=${() => set({gsheet:'getpaid'})}><${Icon} n="plus" size=${20}/><span>${gp.length ? 'Add or change' : 'Add how friends pay you'}</span></button><//>
+    <${Group} head="Account"><div className="li"><${SettingsIcon} ic="lock" bg="#34C759"/><span className="grow">Sync</span><span className="row muted" style=${{gap:4}}><${Icon} n="check" size=${16} sw=${2.6}/>On</span></div>
+      ${nav('Join a trip with a link', 'link', '#007AFF', () => toast('Paste the link a friend sent you'))}<//>
+    <${Group} head="Crews" foot="Save the people you travel with (“The girls”, “Family”) to add them to a new trip in one tap.">
+      ${s.crews.map(c => html`<div key=${c.n} className="li"><${Faces} ids=${c.ids} size=${26}/><span className="grow">${c.n}</span><span className="muted s14">${c.ids.length} people</span></div>`)}
+      <button className="li" onClick=${() => set({gsheet:'crew'})}><${SettingsIcon} ic="plus" bg="#5856D6"/><span className="grow">New crew</span></button><//>
+    <${Group} head="Preferences" foot="Reminders: polls closing soon that you haven’t voted on, the evening before a trip, and each trip morning’s first activity.">
+      ${nav('Appearance', 'sun', '#5856D6', () => set(prev => ({prefs:{...prev.prefs, look:{System:'Light', Light:'Dark', Dark:'System'}[prev.prefs.look]}})), s.prefs.look)}
+      ${sw('remind', 'Reminders', 'bell', '#FF3B30')}${sw('updates', 'Friends’ updates', 'people', '#FF9500')}<//>
+    <${Group} head="App">
+      <div className="li"><${SettingsIcon} ic="activity" bg="#34C759"/><span className="grow">Place details</span><span className="muted">Google Places</span></div>
+      <div className="li"><${SettingsIcon} ic="sun" bg="#32ADE6"/><span className="grow">Weather data</span><span className="muted">Open-Meteo</span></div>
+      <div className="li"><${SettingsIcon} ic="info" bg="#8E8E93"/><span className="grow">Version</span><span className="muted">1.0 (7)</span></div>
+      <button className="li" onClick=${reset}><span className="grow" style=${{color:'var(--owe)'}}>Restart demo</span></button><//>
+  </div><${Tabs} active="Profile" go=${go}/><${Home}/></div>`;
+}
+
+/* ===== Ren's phone: no app, everything in the browser ===== */
+function RenPhone({s, setS, castVote, time}){
+  const invited = s.crew.includes('R');
+  const [opened, setOpened] = useState(false); const [busy, setBusy] = useState(false);
+  const p = s.poll;
+  if (!invited || (!opened && !s.renJoined)) return html`<${Status} time=${time} light/><div className="lock">
+      <${Icon} n="lock" size=${16}/><p className="s16" style=${{opacity:.85}}><${LiveDate}/></p><div className="clock num"><${LiveClock}/></div>
+      ${invited && html`<button className="lnotif" onClick=${() => setOpened(true)}><span className="appicon">W</span>
+        <span className="grow"><span className="row between"><b className="s14">Ari</b><span className="s12" style=${{opacity:.7}}>now</span></span>
+        <span className="s14" style=${{display:'block', lineHeight:1.35}}>Dinner with us tonight? Vote where we go here: tripup.app/j/lisbon</span></span></button>`}
+      ${!invited && html`<p className="s13" style=${{opacity:.6, marginTop:40}}>Ren hasn’t been invited yet</p>`}
+      <div style=${{flex:1}}></div><${Home} dark flow/></div>`;
+  const join = () => setS(prev => { const now = Date.now(); let poll = prev.poll;
+    if (poll && poll.status === 'live' && !poll.votes.R) poll = {...poll, voteAt:{...poll.voteAt, R:now + 9000}};
+    return {...prev, renJoined:true, poll, toast:{msg:'Ren joined from his browser', id:now}}; });
+  const tr = transfersOf(s); const mineT = tr.find(t => t.from === 'R'); const paidR = mineT && s.paid[tkey(mineT)];
+  const payR = () => { setBusy(true); setTimeout(() => { setBusy(false); setS(prev => { const t = transfersOf(prev).find(x => x.from === 'R');
+    return t ? {...prev, paid:{...prev.paid, [tkey(t)]:true}, methods:{...prev.methods, [tkey(t)]:'MB Way'}, toast:{msg:`Ren paid ${PEOPLE[t.to].name} ${eur(t.amount)}`, id:Date.now()}} : prev; }); }, 1300); };
+  const myItems = s.items.filter(it => it.who.includes('R')).map(it => it.name.split(' · ')[0].toLowerCase());
+  let body;
+  if (!s.renJoined) body = html`<div className="postcard"><span className="stamp">LIS<br/>24·11</span>
+      <p className="label" style=${{color:'var(--ink)'}}>You’re invited</p><h2 style=${{fontSize:28, lineHeight:'34px', maxWidth:230}}>Dinner tonight in Lisbon</h2>
+      <p className="s14">Ari added you to <b>Lisbon trip</b>, just for tonight’s dinner.</p><${Faces} ids=${s.crew.filter(c => c !== 'R')}/></div>
+    <p className="s14">No app or account needed. Vote on the restaurant, see the plan and split the bill right here.</p>
+    <div className="field">Ren</div><button className="btn" onClick=${join}>Join as Ren</button><button className="linkbtn">Get the TripUp app instead</button>`;
+  else if (p && p.status === 'live' && !p.votes.R) body = html`<p className="label">Tonight · vote</p><h2>${p.question}</h2>
+    <p className="muted s13">${Object.keys(p.votes).length} of ${voters(s).length} voted · tap one</p>
+    ${p.options.map(o => html`<button key=${o} className="card row" onClick=${() => castVote('R', o)}><${Thumb} place=${o} size=${40}/>
+      <span className="grow"><span className="t15">${PLACES[o].name}</span><br/><span className="muted s12">${pmeta(o)}</span></span><b>${tally(p)[o]}</b></button>`)}`;
+  else if (p && p.status !== 'closed') body = html`<p className="label">Tonight · vote</p><h2>You voted ${PLACES[p.votes.R].name} ✓</h2>
+    <p className="muted s14">${Object.keys(p.votes).length} of ${voters(s).length} have voted. This page updates live.</p>
+    <div className="list">${p.options.map(o => html`<div key=${o} className="li between"><span>${PLACES[o].name}</span><b>${tally(p)[o]}</b></div>`)}</div>`;
+  else if (s.dinner && !s.expenseSaved) body = html`<p className="label">Tonight</p><div className="card stack"><h2>Dinner at ${placeName(s)}</h2>
+    <p className="s14">20:00 · ${PLACES[s.dinner].dist} away · ${s.crew.length} going</p></div><button className="btn secondary">Directions</button>
+    <p className="muted s13">Ari will share the bill here after dinner.</p>`;
+  else if (s.expenseSaved && mineT && !paidR) body = html`<p className="label">Settle up</p><div className="card stack"><span className="muted s13">Your share of dinner</span>
+    <span className="amount num" style=${{fontSize:34, lineHeight:'41px'}}>${eur(mineT.amount)}</span><span className="s13">${listNames(myItems)}${s.items.some(it => it.id === 'wine' && !it.who.includes('R')) ? ', no wine' : ''}</span></div>
+    <p className="muted s13">Smart settle: you pay ${PEOPLE[mineT.to].name} instead of Ari, so fewer transfers are needed.</p>
+    <button className="btn" disabled=${busy} onClick=${payR}>${busy ? 'Opening MB Way…' : `Pay ${PEOPLE[mineT.to].name} ${eur(mineT.amount)} with MB Way`}</button>`;
+  else if (s.expenseSaved) body = html`<div className="check">✓</div><h2 className="center">You’re all square</h2>
+    <p className="muted s14 center">Thanks for coming to dinner. Get the app to join the next trip.</p><button className="btn secondary">Get TripUp</button>`;
+  else body = html`<p className="label">Lisbon trip</p><h2>You’re in for tonight’s dinner</h2><p className="muted s14">The plan and the bill will show up here.</p>`;
+  return html`<${Status} time=${time}/><div className="browser">
+    <div className="appbanner"><span className="thumb lemon" style=${{width:30, height:30, fontSize:13}}>T</span>
+      <span className="grow"><b>TripUp</b><br/><span className="muted">Works fine here. The app is optional.</span></span><span className="linkish">Open</span></div>
+    <div className="scroll" style=${{paddingTop:16}}>${body}</div>
+    <div className="urlbar"><div className="addr"><${Icon} n="lock" size=${13}/>tripup.app</div><${Home} flow/></div></div>`;
+}
+
+/* ===== Live Activity in Ari's Dynamic Island ===== */
+function Island({s, go}){
+  const [open, setOpen] = useState(false);
+  const p = s.poll; const sum = pollSummary(p); const c = tally(p); const vs = voters(s); const voted = Object.keys(p.votes).length;
+  if (!open) return html`<button className="di" aria-label=${'Live poll: ' + sum.head + '. Expand'} onClick=${() => setOpen(true)}>
+    <span className="di-ic"><${Icon} n="eat" size=${13} sw=${2.4}/></span><span className="di-tx" key=${sum.compact}>${sum.compact}</span></button>`;
+  return html`<div className="di-scrim" onClick=${() => setOpen(false)}></div>
+    <div className="di open" role="dialog" aria-label="Live poll">
+      <div className="row" style=${{gap:10}}><span className="di-ic" style=${{width:32, height:32}}><${Icon} n="eat" size=${16} sw=${2.4}/></span>
+        <span className="grow"><span className="s12" style=${{opacity:.6}}>Lisbon · Where to eat</span><br/><b className="s16">${sum.head}</b></span>
+        <span className="s12" style=${{opacity:.6}}>${voted} of ${vs.length}</span></div>
+      ${p.options.map(o => html`<div key=${o} className="row" style=${{gap:10}}><span className="s13" style=${{width:92}}>${PLACES[o].short}</span>
+        <span className=${'di-bar' + (sum.lead === o || p.winner === o ? ' lead' : '')}><i style=${{width:(c[o] / vs.length * 100) + '%'}}></i></span><b className="s13 num" style=${{width:12, textAlign:'right'}}>${c[o]}</b></div>`)}
+      <button className="di-btn" onClick=${() => { setOpen(false); go('poll'); }}>Open poll</button></div>`;
+}
+
+/* ===== A friend's lock screen: vote from the notification, Live Activity ===== */
+function FriendLock({s, id, castVote}){
+  const p = s.poll; const [open, setOpen] = useState(false); const [press, setPress] = useState(false); const timer = useRef(null);
+  const voted = p.votes[id]; const sum = pollSummary(p); const c = tally(p); const vs = voters(s);
+  const down = () => { setPress(true); timer.current = setTimeout(() => { setPress(false); setOpen(true); }, 450); };
+  const up = () => { clearTimeout(timer.current); setPress(false); };
+  const vote = o => { castVote(id, o); setOpen(false); };
+  return html`<div className="mlock">
+    <div className="mlock-top"><span>${PEOPLE[id].name}’s phone · locked</span><b className="mclock num"><${LiveClock}/></b></div>
+    ${!voted && p.status === 'live' && html`<div className=${'mnote' + (press ? ' press' : '')} role="button" tabIndex="0" aria-label="TripUp notification. Press and hold to vote"
+        onPointerDown=${down} onPointerUp=${up} onPointerLeave=${up} onContextMenu=${e => e.preventDefault()} onKeyDown=${e => (e.key === 'Enter' || e.key === ' ') && setOpen(true)}>
+      <span className="mapp">T</span><span className="grow"><span className="row between"><b>Ari · Lisbon trip</b><span style=${{opacity:.6}}>now</span></span>
+      <span style=${{display:'block'}}>${p.question}</span><span style=${{opacity:.65}}>Press and hold to vote</span></span></div>`}
+    ${voted && html`<p className="s12" style=${{opacity:.8, textAlign:'center'}}>✓ ${PEOPLE[id].name} voted ${PLACES[voted].name}</p>`}
+    <div className="mla"><div className="row" style=${{gap:8}}><span className="mapp" style=${{width:22, height:22, borderRadius:6, fontSize:11}}>T</span>
+        <span className="s12 grow" style=${{opacity:.7}}>Where to eat</span><span className="s12" style=${{opacity:.7}}>${p.status === 'closed' ? 'Final' : Object.keys(p.votes).length + ' of ' + vs.length + ' voted'}</span></div>
+      <b style=${{fontSize:17, letterSpacing:'-.43px'}}>${sum.head}</b>
+      <div className="mla-bars">${p.options.map(o => html`<div key=${o}><span className=${'di-bar' + (sum.lead === o || p.winner === o ? ' lead' : '')}><i style=${{width:(c[o] / vs.length * 100) + '%'}}></i></span>${PLACES[o].short} · ${c[o]}</div>`)}</div></div>
+    ${open && html`<div className="mexp" onClick=${() => setOpen(false)}>
+      <div className="mnote" onClick=${e => e.stopPropagation()}><span className="mapp">T</span><span className="grow"><b>Ari · Lisbon trip</b><br/>${p.question}<br/><span style=${{color:'var(--muted)'}}>${sum.head}</span></span></div>
+      <div className="mactions" onClick=${e => e.stopPropagation()}>${p.options.map(o => html`<button key=${o} onClick=${() => vote(o)}><span>${PLACES[o].name}</span><span style=${{color:'var(--muted)'}}>${c[o]}</span></button>`)}</div></div>`}
+  </div>`;
+}
+
+/* ===== Demo panel (desktop) ===== */
+function Panel({s, setS, castVote}){
+  const tr = transfersOf(s); const allPaid = s.expenseSaved && tr.length > 0 && tr.every(t => s.paid[tkey(t)]);
+  const wine = s.items.find(i => i.id === 'wine');
+  const steps = [
+    ['Opens home with Ari’s trips', !!s.visited.home],
+    ['Taps into the current trip', !!s.visited.trip],
+    ['Adds Ren for the final dinner', s.crew.includes('R')],
+    ['Picks a poll type', !!s.visited.newpoll || !!s.poll],
+    ['Creates a poll with 3 restaurants', !!s.poll],
+    ['Leading option updates live', !!s.poll && Object.keys(s.poll.votes).length > 1],
+    ['Splits the bill, wine without Nic and Ren', s.expenseSaved && !!wine && s.split === 'item' && !wine.who.includes('N') && !wine.who.includes('R')],
+    ['Balances update, smart settle', s.expenseSaved && !!s.visited.balances],
+    ['All squared up', allPaid]
+  ];
+  const nowIdx = steps.findIndex(x => !x[1]);
+  const p = s.poll; const live = p && p.status === 'live'; const showPhones = p && (p.status !== 'closed' || !p.announced);
+  const phones = live && s.renMode === 'app' && s.crew.includes('R') ? ['R'] : [];
+  const auto = live ? ['C', 'Y'].filter(x => !p.votes[x]) : [];
+  return html`<aside className="panel">
+    <div className="box"><h3>TripUp · working prototype</h3>
+      <p className="muted s13">Designed at 402×874 pt (iPhone 17), shown 1:1. Real interactions and maths on mock data. You’re Ari.</p></div>
+    <div className="box"><h3>Does Ren have TripUp?</h3>
+      <div className="seg">${[['app', 'Yes, the app'], ['web', 'No, a link']].map(([k, l]) => html`<button key=${k} className=${s.renMode === k ? 'on' : ''} onClick=${() => s.renMode !== k && setS(initial(k))}>${l}</button>`)}</div>
+      <p className="muted s12">The brief doesn’t say, so both are designed. “No” shows Ren’s phone joining from a link, with no download. Switching restarts the demo.</p></div>
+    <div className="box"><h3>Scenario</h3>${steps.map(([t, d], i) => html`<div key=${t} className=${'step' + (d ? ' done' : i === nowIdx ? ' now' : '')}><b>${d ? '✓' : i + 1}</b>${t}</div>`)}</div>
+    ${showPhones && html`<div className="box"><h3>Nic’s phone</h3>
+      <p className="muted s13">Press and hold the notification to vote without opening TripUp. The Live Activity under it updates as votes come in.</p>
+      <${FriendLock} s=${s} id="N" castVote=${castVote}/>
+      <p className="muted s12">On Ari’s phone the same poll lives in the Dynamic Island. iOS shows it once you leave the app; here it shows on any screen except the poll. Tap it to expand.</p></div>`}
+    ${live && (auto.length > 0 || phones.some(id => !p.votes[id])) && html`<div className="box"><h3>Friends’ phones</h3>
+      ${auto.length > 0 && html`<p className="muted s13">${listNames(auto.map(a => PEOPLE[a].name))} will vote on their own in a few seconds.</p>`}
+      ${phones.map(id => p.votes[id] ? html`<p key=${id} className="s13">✓ ${PEOPLE[id].name} voted ${PLACES[p.votes[id]].name}</p>`
+        : html`<div key=${id} className="notif"><span className="s12" style=${{opacity:.7}}>${PEOPLE[id].name}’s lock screen · TRIPUP · now</span><b className="s14">Ari: ${p.question}</b>
+            <div className="opts">${p.options.map(o => html`<button key=${o} onClick=${() => castVote(id, o)}>${PLACES[o].name}</button>`)}</div></div>`)}
+      <p className="muted s12">Tap to vote as them, or press Nudge in the app.</p></div>`}
+    <div className="box"><h3>Jump to</h3><div className="jump">
+      ${[['start', 'Start over'], ['poll', 'Poll just created'], ['decided', 'Dinner decided'], ['bill', 'Bill saved']].map(([k, l]) => html`<button key=${k} onClick=${() => setS(preset(k, s.renMode))}>${l}</button>`)}</div></div>
+  </aside>`;
+}
+
+/* ===== App ===== */
+function useNow(){
+  const [t, setT] = useState(() => new Date());
+  useEffect(() => { const i = setInterval(() => setT(new Date()), 10000); return () => clearInterval(i); }, []);
+  return t;
+}
+const hhmm = d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+const longDate = d => d.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'});
+function Status({light}){
+  const now = useNow();
+  return html`<div className=${'statusbar' + (light ? ' light' : '')}><span className="num">${hhmm(now)}</span><span className="island"></span>
+    <span className="sb-icons" aria-label="Full signal, Wi-Fi, battery full">
+      <svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="7.5" width="3.2" height="4.5" rx="1" fill="currentColor"/><rect x="4.8" y="5" width="3.2" height="7" rx="1" fill="currentColor"/><rect x="9.6" y="2.5" width="3.2" height="9.5" rx="1" fill="currentColor"/><rect x="14.4" y="0" width="3.2" height="12" rx="1" fill="currentColor"/></svg>
+      <svg width="17" height="12" viewBox="0 0 17 12" aria-hidden="true"><path d="M8.5 2.6c2.3 0 4.4.9 6 2.4l1.2-1.2C13.8 2 11.3.9 8.5.9S3.2 2 1.3 3.8L2.5 5c1.6-1.5 3.7-2.4 6-2.4z" fill="currentColor"/><path d="M8.5 5.9c1.4 0 2.6.5 3.6 1.4l1.2-1.2C12 4.9 10.3 4.2 8.5 4.2S5 4.9 3.7 6.1l1.2 1.2c1-.9 2.2-1.4 3.6-1.4z" fill="currentColor"/><path d="M8.5 11.6l2.4-2.4c-.6-.6-1.5-1-2.4-1s-1.8.4-2.4 1z" fill="currentColor"/></svg>
+      <svg width="28" height="13" viewBox="0 0 28 13" aria-hidden="true"><rect x="0" y="0" width="24.5" height="13" rx="4" fill="currentColor"/><path d="M25.8 4.3v4.4c.9-.3 1.6-1.2 1.6-2.2s-.7-1.9-1.6-2.2z" fill="currentColor" opacity=".45"/></svg>
+    </span></div>`;
+}
+function LiveClock(){ const now = useNow(); return hhmm(now); }
+function LiveDate(){ const now = useNow(); return longDate(now); }
+function App(){
+  const [s, setS] = useState(() => initial('app'));
+  const set = patch => setS(prev => ({...prev, ...(typeof patch === 'function' ? patch(prev) : patch)}));
+  const go = screen => set({screen, sheet:null, placeSheet:null, settleKey:null, gsheet:null});
+  const toast = msg => set({toast:{msg, id:Date.now()}});
+  const reset = () => setS(initial(s.renMode));
+  const castVote = (pid, place) => setS(prev => {
+    const p = prev.poll; if (!p || p.status !== 'live') return prev;
+    if (pid !== 'A' && p.votes[pid]) return prev;
+    const votes = {...p.votes, [pid]:place};
+    let next = {...prev, poll:{...p, votes}, lastVote:{pid, at:Date.now()}};
+    if (p.closes === 'all' && voters(prev).every(c => votes[c])) next = closePoll(next);
+    return next;
+  });
+
+  useEffect(() => { if (!s.visited[s.screen]) setS(p => ({...p, visited:{...p.visited, [p.screen]:true}})); }, [s.screen]);
+  useEffect(() => { if (!s.toast) return; const id = s.toast.id;
+    const t = setTimeout(() => setS(p => p.toast && p.toast.id === id ? {...p, toast:null} : p), 2800); return () => clearTimeout(t); }, [s.toast]);
+  // friends vote on their own
+  const poll = s.poll;
+  useEffect(() => {
+    if (!poll || poll.status !== 'live') return;
+    const ts = Object.keys(poll.voteAt).filter(pid => !poll.votes[pid])
+      .map(pid => setTimeout(() => castVote(pid, pick(pid, poll.options)), Math.max(0, poll.voteAt[pid] - Date.now())));
+    return () => ts.forEach(clearTimeout);
+  }, [poll && poll.status, poll && JSON.stringify(poll.voteAt), poll && Object.keys(poll.votes).join()]);
+  // the winner lands in the plan
+  useEffect(() => {
+    if (!poll || poll.status !== 'closed' || poll.announced) return;
+    const t = setTimeout(() => setS(p => ({...p, poll:{...p.poll, announced:true}, screen:p.screen === 'poll' ? 'trip' : p.screen, placeSheet:null, day:'tue',
+      toast:{msg:`${PLACES[p.poll.winner].name} won ${p.poll.tallyText} · added to Dinner, 24 Nov`, id:Date.now()}})), 1600);
+    return () => clearTimeout(t);
+  }, [poll && poll.status]);
+  // once Ari has paid her part, the others pay too; then everyone's square
+  useEffect(() => {
+    if (!s.expenseSaved) return;
+    const tr = transfersOf(s); const pend = tr.filter(t => !s.paid[tkey(t)]);
+    const ariDone = tr.filter(t => t.from === 'A').every(t => s.paid[tkey(t)]);
+    if (!ariDone) return;
+    if (!pend.length){ if (s.screen === 'balances'){ const t = setTimeout(() => setS(p => p.screen === 'balances' ? {...p, screen:'squared'} : p), 1400); return () => clearTimeout(t); } return; }
+    const next = pend[0];
+    if (next.from === 'R' && s.renMode === 'web') { const t = setTimeout(() => setS(p => ({...p, toast:{msg:'Waiting for Ren to pay from his browser', id:Date.now()}})), 1500); return () => clearTimeout(t); }
+    const t = setTimeout(() => setS(p => ({...p, paid:{...p.paid, [tkey(next)]:true}, toast:{msg:`${PEOPLE[next.from].name} paid ${PEOPLE[next.to].name} ${eur(next.amount)}`, id:Date.now()}})), 1800);
+    return () => clearTimeout(t);
+  }, [s.expenseSaved, s.paid, s.screen]);
+
+  const props = {s, set, setS, go, toast, reset, castVote};
+  openMenu = () => set({gsheet:'menu'});
+  const screens = {activities:ActivitiesScreen, activity:ActivityScreen, home:HomeScreen, trip:Trip, newpoll:NewPoll, poll:PollScreen, scan:Scan, split:Split, balances:Balances, squared:Squared, bucket:Bucket, expenses:ExpensesTab, profile:Profile};
+  const Screen = screens[s.screen] || HomeScreen;
+  const DEPTH = {home:0, bucket:0, expenses:0, profile:0, trip:1, activity:1, newpoll:2, poll:2, scan:2, split:2, balances:2, activities:2, squared:3};
+  const prevScreen = useRef(s.screen); const navDir = useRef('fade');
+  if (prevScreen.current !== s.screen) { const a = DEPTH[prevScreen.current] ?? 0, b = DEPTH[s.screen] ?? 0; navDir.current = b > a ? 'push' : b < a ? 'pop' : 'fade'; prevScreen.current = s.screen; }
+  const late = s.itemsInit || ['scan', 'split', 'balances', 'squared'].includes(s.screen);
+  const web = s.renMode === 'web';
+  return html`<div className="stage">
+    <div className="devcol"><span className="devlabel">Ari · TripUp app</span>
+      <main className="device" aria-label="TripUp app, Ari's phone">
+        <${Status} time=${late ? '22:41' : '19:48'} light=${s.screen === 'scan'}/>
+        <div className=${'navwrap ' + navDir.current} key=${s.screen}><${Screen} ...${props}/></div>
+        ${s.poll && s.screen !== 'poll' && (s.poll.status !== 'closed' || !s.poll.announced) && html`<${Island} s=${s} go=${go}/>`}
+        <${Presence} show=${!!s.gsheet}>${s.gsheet && html`<${GlobalSheets} ...${props}/>`}<//>
+        ${s.toast && html`<div className="toast" key=${s.toast.id} role="status">${s.toast.msg}</div>`}
+      </main></div>
+    ${web && html`<div className="devcol ren"><span className="devlabel">Ren · Safari, no app</span>
+      <section className="device" aria-label="Ren's phone, browser">
+        <${RenPhone} s=${s} setS=${setS} castVote=${castVote} time=${late ? '22:41' : '19:52'}/>
+      </section></div>`}
+    <${Panel} s=${s} setS=${setS} castVote=${castVote}/>
+  </div>`;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
+</script>
+</body>
+</html>
