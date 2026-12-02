@@ -1,126 +1,107 @@
 # TripUp
 
-**Plan trips together, decide fast, and split the bill fairly.**
+**Plan trips together, decide where to go, and split costs fairly.**
 
-| | |
+| Explore the project | Link |
 |---|---|
-| **Live prototype** | https://annoushkaxyz.github.io/trip-up/ |
-| **Figma** (user flows, wireframes, hi-fi screens, competitors, decisions) | [TripUp – Anna Nedospasova](https://www.figma.com/design/szCs0QaS8mC0JIOzyn9SkY/TripUp-%7C-Anna-Nedospasova?node-id=1-2944) |
-| **Code** | this repository (`index.html` is the whole prototype) |
-
-Open the prototype on a **computer** to see Ari's phone next to a demo panel (friends' phones, scenario checklist, shortcuts). Open it on a **phone** and it runs full screen as the app.
-
-![Desktop view of the prototype](docs/prototype/desktop.png)
-
----
+| **Current interactive prototype** | [Open the TripUp scenario](https://tripup-presentable.annshka.chatgpt.site) |
+| **Functional iOS app** | [Download on TestFlight](https://testflight.apple.com/join/yt8EsBtk) |
+| **Figma** | [User flows, wireframes, high-fidelity screens, research and decisions](https://www.figma.com/design/szCs0QaS8mC0JIOzyn9SkY/TripUp-%7C-Anna-Nedospasova?node-id=1-2944) |
 
 ## About
 
-TripUp is a group-travel app. This prototype covers the brief's scenario end to end (the last evening in Lisbon: choosing dinner with a poll, then splitting the bill and settling up) and the rest of the app around it.
+TripUp brings group trips, saved places, decisions and shared expenses into one app. The interactive prototype follows Ari and friends through their final evening in Lisbon: invite a dinner-only guest, choose a restaurant together, divide the bill fairly and settle the trip.
 
-## Try it in two minutes
+The functional SwiftUI app is available on TestFlight. The browser prototype demonstrates the assigned scenario with simulated friends, notifications and payments.
 
-Follow these steps as Ari. They match the wireframes in Figma one to one.
+The current prototype is designed on a **402 × 874 pt iPhone 17 canvas**, scaled proportionally to fit the window. Its description panel includes a 14-step journey, guest-mode controls and shortcuts. Choose **Yes, the app** or **No, a link** to try Ren’s invitation experience; switching starts a fresh demo.
 
-| # | Step | In the prototype |
+## Walk through the scenario
+
+| # | Step | In the current prototype |
 |---|---|---|
-| 1 | Open Home with Ari's trips | Lisbon trip is "Happening now" |
-| 2 | Tap into the current trip | Trip page: people, expenses, quick actions, today's activities |
-| 3 | Add Ren for the final dinner only | **Invite** → "Some plans" → Dinner → **Add Ren** |
-| 4 | Pick a poll type | **Poll** → "Where to eat" |
-| 5 | Create a poll with three restaurants | Options, closing rule, **Create poll** |
-| 6 | Watch the leader update live | Vote. Friends vote over the next few seconds, the crown moves, the poll closes when everyone has voted, and the winner lands in tonight's plan |
-| 7 | Split the bill, wine without Nic and Ren | Dinner row → **Split** → Scan the receipt → tap Nic and Ren off the wine → **Save the bill** |
-| 8 | Balances update with smart settle | Who owes whom in the fewest payments → **Settle** with MB Way, bank transfer, Revolut or cash |
-| 9 | Everything is squared up | Once you pay, the others pay too and the confirmation appears |
+| 1 | Open Home with Ari’s trips | Lisbon is the current trip. |
+| 2 | Open the group view | Tap **Lisbon trip** to see people, expenses and activities. |
+| 3 | Add Ren for the final dinner only | **Invite** → **Some plans** → select **Dinner** → **Add Ren**. Ren does not share earlier trip costs. |
+| 4 | Create a restaurant poll | **Poll** → **Where to eat**. The dinner poll includes all five people, including Ren. |
+| 5 | Review three nearby restaurants | Cervejaria Ramiro, Sihi mama dumpling and Maria Food Hub are prefilled, with different vibes and Google Maps details. The scenario’s three options are fixed. |
+| 6 | Notify everyone | Leave **Notify everyone (5)** on and create the poll. The demo shows the four friends receiving notifications. |
+| 7 | Watch the leader update live | Cast Ari’s vote, watch friends vote, or interact with their simulated notifications. In browser mode, Ren joins through his invitation link. |
+| 8 | Add the winner to the itinerary | When the poll closes, the winning restaurant becomes tonight’s dinner plan. |
+| 9 | Log Ari’s dinner expense | Open **Add the bill** from dinner and use the sample receipt. |
+| 10 | Exclude Ren and Nic from wine | Choose **By item**, remove Ren and Nic from the wine, then **Save the bill**. |
+| 11 | Update trip balances | The €168 dinner updates everyone’s share and remaining balance. |
+| 12 | Minimize transfers | **Who pays whom** consolidates the debts into fewer transfers. |
+| 13 | Settle everyone’s shares | Ari’s outgoing actions say **Pay**; other friends’ actions say **Settle**. Choose a method in the simulated payment sheet. |
+| 14 | Confirm everything is squared up | The confirmation appears when all outstanding transfers are marked paid. |
 
-On a computer, the **Jump to** shortcuts in the side panel go straight to "Poll just created", "Dinner decided" or "Bill saved".
+The **Jump to** controls open **Poll just created**, **Dinner decided** or **Bill saved**. **Start over** resets the scenario.
 
-## Deliverables
+For the sample dinner, wine is €42 shared by Ari, Cheryl and Yoko; the remaining €126 is shared by all five. Ari, Cheryl and Yoko each owe €39.20 for dinner, while Nic and Ren each owe €25.20. The trip’s balances consolidate into four transfers.
 
-| Deliverable | Where |
-|---|---|
-| User flows and wireframes (9 screens) | Figma → *User flows*, *Wireframes* |
-| High-fidelity screens | Figma → *High-fidelity screens*, also in [`docs/hifi`](docs/hifi) |
-| Interactive prototype | This repo, live at the link above |
-| Competitor research | Figma → *Competitors* (Lambus, Airbnb, Splitwise, Tricount, Pezzo, BananaSplit, WhatsApp, Telegram) |
-| Decisions | Figma → *Decisions and comments*, summarised below |
+## Key design decisions
 
-### High-fidelity screens
+1. **Place-based polls.** Photos, ratings, price information and Maps links help the group compare real places. The three restaurant choices remain fixed in this demo so the scenario is easy to review.
+2. **Your vote and the leader are distinct.** A checkmark represents your choice, a crown marks the leader, and avatars show who voted for each option.
+3. **A clear end to the decision.** Polls can close when everyone votes or by a selected closing rule. The winner goes into the itinerary; a tie returns the decision to the organiser.
+4. **Guests can join individual plans.** Ren joins only the final dinner, through the app or a browser invitation, without inheriting accommodation or earlier expenses.
+5. **Review the receipt, then allocate by item.** A sample receipt makes the full review and payer-selection flow accessible without requiring an upload. Each item shows who shares it.
+6. **Keep the maths visible.** Item shares feed trip balances, debt consolidation reduces transfers, and remaining balances update as payments are recorded.
+7. **Familiar iOS presentation.** System typography, rounded grouped lists, emoji, consistent participant colors and glass navigation controls connect the prototype to the native app.
+8. **Separate paying from recording a settlement.** Ari uses **Pay** for their own transfers; **Settle** records another participant’s payment. Payment providers are simulated in the browser prototype.
+
+## What works in the current prototype
+
+- Home, trip details, Wishlist, Expenses, Profile and the separate Past trips screen.
+- Dinner-only invitations and Ren’s browser guest journey.
+- Poll voting, leading results, closing rules and itinerary updates.
+- Google Places details and photos for the supplied restaurants, with Maps links.
+- Manual expense entry and a sample-receipt review flow with editable items and payer selection.
+- Equal or item-based splits, per-person balances, debt consolidation and settlement confirmation.
+
+Friends’ votes, notifications, Live Activities and payments are simulated. No real money is transferred. Receipt upload is optional; the sample receipt covers the review flow. The scenario intentionally disables adding activities and changing its three restaurant options. Reloading starts a fresh demo.
+
+## Design references
 
 | Home | Live poll | Option details | Split the bill |
 |---|---|---|---|
-| ![](docs/hifi/home.png) | ![](docs/hifi/live-poll.png) | ![](docs/hifi/option-details.png) | ![](docs/hifi/split-the-bill.png) |
+| ![Home reference](docs/hifi/home.png) | ![Live poll reference](docs/hifi/live-poll.png) | ![Place details reference](docs/hifi/option-details.png) | ![Bill split reference](docs/hifi/split-the-bill.png) |
 
-### The same moments in the prototype
+Figma contains the user flows, wireframes, high-fidelity screens, competitor research and design decisions. The images in `docs/prototype/` document an earlier iteration; use the current interactive prototype above for the latest UI and behavior.
 
-| Home | Trip | Live poll | Option details | Split the bill |
-|---|---|---|---|---|
-| ![](docs/prototype/01-home.png) | ![](docs/prototype/02-trip.png) | ![](docs/prototype/03-live-poll.png) | ![](docs/prototype/04-option-details.png) | ![](docs/prototype/05-split-the-bill.png) |
+## Repository contents
 
-| Balances | + menu | Wishlist | Expenses | Profile |
-|---|---|---|---|---|
-| ![](docs/prototype/06-balances.png) | ![](docs/prototype/07-add-menu.png) | ![](docs/prototype/08-wishlist.png) | ![](docs/prototype/09-expenses.png) | ![](docs/prototype/10-profile.png) |
+This repository preserves the original self-contained browser implementation and design documentation. The current hosted prototype has continued to evolve separately; `index.html` is not its latest source, and the native iOS app’s SwiftUI source is not included here.
 
-## Key decisions
+- `index.html`: the original React 18 + htm browser implementation.
+- `lisbon.jpg`: the trip cover photo.
+- `docs/hifi/`: high-fidelity design references.
+- `docs/prototype/`: screenshots from an earlier prototype iteration.
 
-The brief describes *what* happens. These are the choices about *how*, and why.
-
-1. **Poll options are places, not text.** In WhatsApp or Telegram an option is just a name, so the real discussion happens in the chat around it. Each option shows a photo, rating, price and walking time, and tapping it opens more photos with a Vote button. Options can come from places the group already saved in the Wishlist, or from a pasted Maps link.
-2. **"My vote" and "winning" are separate signals.** The checkmark only ever means your vote, a crown marks the leader, and faces show who voted for what.
-3. **The organiser chooses how a poll ends:** when everyone has voted (default), in 30 minutes, or at a set time, so one missing person doesn't hold up dinner. People who haven't voted can be nudged, and a tie goes to the organiser instead of a re-vote.
-4. **Voting without opening the app.** Long-press the notification to vote, and a Live Activity shows the score on the Lock Screen and in the Dynamic Island.
-5. **Guests belong to plans, not trips.** Ren joins Dinner only, so he never shares the Airbnb or the car. A new friend is unlikely to install an app for one dinner, so there's also a no-app path: a link opens a web page where he votes, sees his share and pays.
-6. **The receipt is the source of truth.** Scanning is the default because Ari is holding it, and manual entry is one tap away. The split is per item: each line shows who shares it as faces, and you tap a face to take someone out. Splitwise and Tricount make you type unequal amounts per person, which means doing the maths yourself. The receipt stays attached so anyone can check it.
-7. **One colour per person, everywhere:** avatars, votes, bill shares and balances.
-8. **Pay with what people already use.** The app never holds money. Each transfer opens MB Way, Revolut or a bank transfer with the amount filled in, using the payment details the payee set in their profile.
-9. **Native iOS.** SF Pro, Apple's text styles and components, with glass only on navigation and controls. The personality comes from the person colours, emoji and trip photos.
-10. **Beyond the scenario:** the Wishlist (saved places that feed polls), a + menu for adding anything from anywhere, an Activity page, Expenses across all trips, and a Profile with payment details.
-
-## What I'd test next
-
-- Do people check scanned items, or trust them blindly?
-- Is "when everyone has voted" the right default, or does a time limit work better mid-trip?
-- Do guests who arrive by link actually pay?
-
-## Assumptions
-
-- The story takes place on **Tuesday 24 November 2026**, the last day of a 21–24 November trip. Amounts are in euros.
-- Ari paid for dinner and has the paper receipt.
-- Ren may or may not have the app; both cases are designed.
-- Restaurant names are real Lisbon places, but no details are invented about them (no reviews, hours or dishes). Photos are placeholders.
-
-## What's real and what's simulated
-
-**Real in the prototype:** all interactions and navigation, poll logic (votes, ties, auto-close), the bill split and its maths, balances, debt simplification, settling up, adding expenses, places, plans and activities, and the Wishlist, Expenses and Profile tabs.
-
-**Simulated:** friends' votes and payments (scripted, or tap as them in the demo panel), the receipt scan, Google Maps data, notifications and Live Activities (shown in the demo panel and on Ari's phone), and payment providers. Nothing is sent, charged or stored. Reloading the page restarts the demo.
-
-## Running it
-
-It's a single HTML file with no build step.
+To inspect the implementation kept in this repository locally:
 
 ```bash
 git clone https://github.com/annoushkaxyz/trip-up.git
 cd trip-up
-open index.html        # or: python3 -m http.server and visit localhost:8000
+python3 -m http.server 8000
 ```
 
-It needs an internet connection the first time to load React from a CDN.
+Open `http://localhost:8000`. This version has no build step and loads React from a CDN, so it needs an internet connection.
 
-**Files**
-- `index.html`: the prototype (React 18 + htm, no build).
-- `lisbon.jpg`: the trip cover photo.
-- `docs/hifi/`: the high-fidelity screens from Figma.
-- `docs/prototype/`: screenshots of the prototype.
+## What I’d test next
+
+- Do people review receipt items before saving, or trust recognition blindly?
+- Is “when everyone has voted” the right default during a trip?
+- Can dinner-only guests understand their share and settle easily from a browser link?
 
 ## How it was made
 
-- **Research, user flows, wireframes, high-fidelity screens and design decisions:** by me, in Figma.
-- **Prototype code:** written with Claude (Anthropic), working from my wireframes, hi-fi screens and direction. The prototype also borrows structure from my own iOS group-travel app (SwiftUI), which I built and use with friends.
+Research, flows, wireframes, high-fidelity screens and design decisions were created by Anna Nedospasova in Figma. The initial prototype was developed with Claude; the current hosted version was refined with Codex, following the native app and updated design references. The functional iOS app was built in SwiftUI and is available through the TestFlight link above.
 
 ## Credits
 
-- Icons: [Lucide](https://lucide.dev) (ISC licence), plus SF Symbols–style tab icons drawn for this prototype. The real app would use Apple's SF Symbols.
-- Typeface: SF Pro, via the system font on Apple devices.
+- Icons: [Lucide](https://lucide.dev) (ISC licence), plus SF Symbols–style navigation icons in the prototype.
+- Typography: the system font stack, using SF Pro on Apple devices.
+- App icon: the supplied TripUp artwork.
+- Restaurant details and photography in the current prototype: Google Maps / Google Places, with source links and photo attribution in place details.
 - Cover photo: Alfama, Lisbon.
