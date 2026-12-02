@@ -15,15 +15,9 @@ Open the prototype on a **computer** to see Ari's phone next to a demo panel (fr
 
 ---
 
-## The scenario
+## About
 
-It's the last evening of a four-day trip to Lisbon. Ari, Cheryl, Yoko and Nic have spent the trip together. Tonight their friend Ren joins them for dinner only.
-
-The group needs to:
-1. **decide where to eat**, quickly, with everyone's say, and
-2. **split the dinner bill fairly.** Ren and Nic don't drink, so they shouldn't pay for the wine.
-
-Then the whole trip's costs should be settled with as few payments as possible.
+TripUp is a group-travel app. This prototype covers the brief's scenario end to end (the last evening in Lisbon: choosing dinner with a poll, then splitting the bill and settling up) and the rest of the app around it.
 
 ## Try it in two minutes
 
@@ -71,25 +65,24 @@ On a computer, the **Jump to** shortcuts in the side panel go straight to "Poll 
 
 ## Key decisions
 
-**Deciding where to eat**
-- **A poll built for places, not text.** Each option shows a photo, rating, price range and travel time, so people vote on the place, not the name. Tapping the photo opens more photos and a Vote button without leaving the poll.
-- **Live, social feedback.** Faces show who voted for what, the bar moves as votes arrive, and a crown marks the leader. The checkmark always means *your* vote, so "my choice" and "winning" never get confused.
-- **The poll closes itself.** When everyone has voted, the winner is added to tonight's plan automatically. There's no separate "close and copy into the calendar" step.
-- **Vote without opening the app.** A long press on the notification shows the three places as actions. A Live Activity keeps the score on the Lock Screen and in the Dynamic Island. Both are on Nic's phone in the demo panel and Ari's Dynamic Island.
+The brief describes *what* happens. These are the choices about *how*, and why.
 
-**Splitting the bill**
-- **Scan first, type second.** Ari has the receipt, so scanning it is the main path. Manual entry is always one tap away, and the receipt stays attached for everyone to check.
-- **Faces instead of checkboxes.** Each item shows who shares it as avatars. Tap a face to leave someone out. A share bar in their colours and per-person totals update immediately.
-- **People keep their colour everywhere:** avatars, votes, bill shares and totals.
-- **Smart settle.** Debts across the whole trip are simplified, so five people need four payments instead of a tangle of small transfers.
+1. **Poll options are places, not text.** In WhatsApp or Telegram an option is just a name, so the real discussion happens in the chat around it. Each option shows a photo, rating, price and walking time, and tapping it opens more photos with a Vote button. Options can come from places the group already saved in the Wishlist, or from a pasted Maps link.
+2. **"My vote" and "winning" are separate signals.** The checkmark only ever means your vote, a crown marks the leader, and faces show who voted for what.
+3. **The organiser chooses how a poll ends:** when everyone has voted (default), in 30 minutes, or at a set time, so one missing person doesn't hold up dinner. People who haven't voted can be nudged, and a tie goes to the organiser instead of a re-vote.
+4. **Voting without opening the app.** Long-press the notification to vote, and a Live Activity shows the score on the Lock Screen and in the Dynamic Island.
+5. **Guests belong to plans, not trips.** Ren joins Dinner only, so he never shares the Airbnb or the car. A new friend is unlikely to install an app for one dinner, so there's also a no-app path: a link opens a web page where he votes, sees his share and pays.
+6. **The receipt is the source of truth.** Scanning is the default because Ari is holding it, and manual entry is one tap away. The split is per item: each line shows who shares it as faces, and you tap a face to take someone out. Splitwise and Tricount make you type unequal amounts per person, which means doing the maths yourself. The receipt stays attached so anyone can check it.
+7. **One colour per person, everywhere:** avatars, votes, bill shares and balances.
+8. **Pay with what people already use.** The app never holds money. Each transfer opens MB Way, Revolut or a bank transfer with the amount filled in, using the payment details the payee set in their profile.
+9. **Native iOS.** SF Pro, Apple's text styles and components, with glass only on navigation and controls. The personality comes from the person colours, emoji and trip photos.
+10. **Beyond the scenario:** the Wishlist (saved places that feed polls), a + menu for adding anything from anywhere, an Activity page, Expenses across all trips, and a Profile with payment details.
 
-**Guests and the group**
-- **Ren can join a single plan.** He only shares the costs of the plans he joins (dinner), not the Airbnb or the car.
-- **Ren doesn't need the app.** The brief doesn't say whether he has it, so both cases are designed. Switch "Does Ren have TripUp?" to "No, a link" to see his second phone: a WhatsApp link, a web page to vote, then "Your share €25.20" and paying Nic, all in the browser.
+## What I'd test next
 
-**Visual design**
-- Native iOS: SF Pro, Apple's text styles, 44 pt touch targets, inset grouped lists, glass navigation (Liquid Glass) over solid content cards.
-- Soft pastels used for people and emoji tiles, with black for primary actions. Light mode only.
+- Do people check scanned items, or trust them blindly?
+- Is "when everyone has voted" the right default, or does a time limit work better mid-trip?
+- Do guests who arrive by link actually pay?
 
 ## Assumptions
 
