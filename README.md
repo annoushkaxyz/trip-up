@@ -1,11 +1,10 @@
 # TripUp
 
 **Plan trips together, decide fast, and split the bill fairly.**
-Product design task for Bending Spoons (round 3) · Anna Nedospasova · December 2026
 
 | | |
 |---|---|
-| **Live prototype** | https://annoushkaxyz.github.io/trip-app/ |
+| **Live prototype** | https://annoushkaxyz.github.io/trip-up/ |
 | **Figma** (user flows, wireframes, hi-fi screens, competitors, decisions) | [TripUp – Anna Nedospasova](https://www.figma.com/design/szCs0QaS8mC0JIOzyn9SkY/TripUp-%7C-Anna-Nedospasova?node-id=1-2944) |
 | **Code** | this repository (`index.html` is the whole prototype) |
 
@@ -102,8 +101,8 @@ The brief describes *what* happens. These are the choices about *how*, and why.
 It's a single HTML file with no build step.
 
 ```bash
-git clone https://github.com/annoushkaxyz/trip-app.git
-cd trip-app
+git clone https://github.com/annoushkaxyz/trip-up.git
+cd trip-up
 open index.html        # or: python3 -m http.server and visit localhost:8000
 ```
 
