@@ -69,31 +69,6 @@ Friends’ votes, notifications, Live Activities and payments are simulated. No 
 
 Figma contains the user flows, wireframes, high-fidelity screens, competitor research and design decisions. The images in `docs/prototype/` document an earlier iteration; use the current interactive prototype above for the latest UI and behavior.
 
-## Repository contents
-
-This repository preserves the original self-contained browser implementation and design documentation. The current hosted prototype has continued to evolve separately; `index.html` is not its latest source, and the native iOS app’s SwiftUI source is not included here.
-
-- `index.html`: the original React 18 + htm browser implementation.
-- `lisbon.jpg`: the trip cover photo.
-- `docs/hifi/`: high-fidelity design references.
-- `docs/prototype/`: screenshots from an earlier prototype iteration.
-
-To inspect the implementation kept in this repository locally:
-
-```bash
-git clone https://github.com/annoushkaxyz/trip-up.git
-cd trip-up
-python3 -m http.server 8000
-```
-
-Open `http://localhost:8000`. This version has no build step and loads React from a CDN, so it needs an internet connection.
-
-## What I’d test next
-
-- Do people review receipt items before saving, or trust recognition blindly?
-- Is “when everyone has voted” the right default during a trip?
-- Can dinner-only guests understand their share and settle easily from a browser link?
-
 ## How it was made
 
 Research, flows, wireframes, high-fidelity screens and design decisions were created by Anna Nedospasova in Figma. The initial prototype was developed with Claude; the current hosted version was refined with Codex, following the native app and updated design references. The functional iOS app was built in SwiftUI and is available through the TestFlight link above.
@@ -102,6 +77,5 @@ Research, flows, wireframes, high-fidelity screens and design decisions were cre
 
 - Icons: [Lucide](https://lucide.dev) (ISC licence), plus SF Symbols–style navigation icons in the prototype.
 - Typography: the system font stack, using SF Pro on Apple devices.
-- App icon: the supplied TripUp artwork.
 - Restaurant details and photography in the current prototype: Google Maps / Google Places, with source links and photo attribution in place details.
 - Cover photo: Alfama, Lisbon.
