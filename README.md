@@ -1,9 +1,6 @@
 # TripUp
 
-**Plan trips together, decide where to go, and split costs fairly.**
 
-| Explore the project | Link |
-|---|---|
 | **Current interactive prototype** | [Open the TripUp scenario](https://tripup-presentable.annshka.chatgpt.site) |
 | **Functional iOS app** | [Download on TestFlight](https://testflight.apple.com/join/yt8EsBtk) |
 | **Figma** | [User flows, wireframes, high-fidelity screens, research and decisions](https://www.figma.com/design/szCs0QaS8mC0JIOzyn9SkY/TripUp-%7C-Anna-Nedospasova?node-id=1-2944) |
